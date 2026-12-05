@@ -98,7 +98,7 @@ The same live app in a browser: Today, Projects (groups, Work on group, task det
 Hermes Chat and Daily Review, plus the check-in and replan banners, Ramble → project and the Theme picker. The PC must be on with Hermes running.
 
 - On this PC: `http://127.0.0.1:8787`
-- On the Mac (Tailscale on, same account): `https://desktop-bujbhpp.tail892e49.ts.net:8443`
+- On the Mac (Tailscale on, same account): `https://your_computer.tail892e49.ts.net:port_number`
 
 Sign in once per browser with the access key from the sidebar: **Mac access → Show access key…**.
 See [MAC_SETUP.md](MAC_SETUP.md).
