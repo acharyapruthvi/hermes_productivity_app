@@ -29,6 +29,7 @@ the web orb. GitHub sharing has not started.
 | Project deletion | Implemented on desktop and web: Keep tasks / Delete tasks / Cancel, sync tombstones and immediate Undo. Unit and UI workflow tests pass. |
 | Web orb | Implemented. JavaScript tests cover picking a pet colour, keeping it across a state poll, clearing the override and colour visibility/contrast. |
 | README | Updated for Clear Today, project deletion, Ramble refinement/Undo and web orb colour behaviour. |
+| Research tools | Deadlines + backward planning, reading list, run log, weekly review: desktop and web (`research.py`, `research_host.py`, `research_view.py`; tests in `test_research.py`, `test_research_ui.py`). Checked in an isolated demo (desktop offscreen screenshots, web in a browser) with Hermes stubbed. Real arXiv/Crossref lookup checked. A real Hermes summary/draft/weekly answer is not yet checked. |
 | GitHub upload | Not started. The directory is not currently a Git repository; visibility and publication choices are still pending. |
 
 Unit/API/JavaScript tests are not a substitute for a real microphone recording, a real Hermes response, or an

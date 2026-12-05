@@ -35,6 +35,9 @@ from planning import (TEMPLATES, apply_template, backup_now, build_schedule, cal
 import focus_groups as fg
 import activity_watch
 import ramble
+import research as rs
+from research_host import RESEARCH_KINDS, ResearchMixin
+from research_view import WeeklyReviewPage
 
 CONFIG_DIR = Path.home() / ".hermes_productivity_hub"
 DATA_FILE = CONFIG_DIR / "app_data.json"
@@ -48,7 +51,7 @@ POMODORO_BREAK_DURATION_MINUTES = 5
 
 STYLE = theme.stylesheet()  # light by default; HermeProductivityApp follows the system
 
-PAGES = ("today", "projects", "calendar", "chat", "review")  # sidebar order; Ctrl+1..4
+PAGES = ("today", "projects", "calendar", "chat", "review", "weekly")  # sidebar order; Ctrl+1..6
 _RUNNING_JOBS = set()  # QThreads still working; see ProductivityMainWindow._keep
 MINUTES_ROLE = Qt.ItemDataRole.UserRole + 1
 PENDING_ROLE = Qt.ItemDataRole.UserRole + 2
@@ -416,7 +419,7 @@ class _StatusShim(QStatusBar):
 # ---------------------------------------------------------------------------
 # Main window
 # ---------------------------------------------------------------------------
-class ProductivityMainWindow(QMainWindow):
+class ProductivityMainWindow(ResearchMixin, QMainWindow):
     def __init__(self, auto_plan=True):
         super().__init__()
         if glass_supported():
@@ -498,7 +501,7 @@ class ProductivityMainWindow(QMainWindow):
             t.setdefault("actual_minutes", 0)
             t.setdefault("project_id", "")
             t["pending"] = False
-        return fg.migrate(d)  # project titles, task groups, settings
+        return rs.migrate(fg.migrate(d))  # project titles, task groups, settings; papers, runs, deadlines
 
     def write_local(self):
         try:
@@ -517,7 +520,7 @@ class ProductivityMainWindow(QMainWindow):
         path, _ = QFileDialog.getOpenFileName(self, "Import Backup", "", "JSON Files (*.json)")
         if path:
             try:
-                self.data = sync_store.import_backup(path)
+                self.data = rs.migrate(fg.migrate(sync_store.import_backup(path)))
                 self.save_data()
                 self.render_tasks()
                 if hasattr(self, "projects_page"):
@@ -529,6 +532,7 @@ class ProductivityMainWindow(QMainWindow):
     def save_data(self, stamp=True):
         if not hasattr(self, "_snap"):
             self._snap = {}
+        rs.sync_papers(self.data)  # a reading task that was timed or finished moves its paper along
         if stamp:
             sync_store.stamp_changes(self.data, self._snap)
         self.write_local()
@@ -609,7 +613,9 @@ class ProductivityMainWindow(QMainWindow):
 
     def create_project(self, title, description=""):
         project = {"id": uuid.uuid4().hex[:8], "title": title.strip(),
-                   "description": description.strip(), "groups": []}
+                   "description": description.strip(), "groups": [], "papers": [], "runs": [],
+                   # the weekly review counts a new project as active, not "quiet for 2+ weeks"
+                   "created": date.today().isoformat()}
         self.data["projects"].append(project)
         self.save_data()
         if hasattr(self, "projects_page"):
@@ -1517,6 +1523,7 @@ class ProductivityMainWindow(QMainWindow):
         now = now or datetime.now()
         self.check_overload(now)
         self.check_afternoon(now)
+        self.check_deadlines(now)
 
     def check_afternoon(self, now):
         if not fg.should_nudge(self.checkin_state(now), now):
@@ -1673,6 +1680,8 @@ class ProductivityMainWindow(QMainWindow):
         self.pages.addWidget(self.create_chat_page())
         self.review_page = ReviewPage(self)
         self.pages.addWidget(self.review_page)
+        self.weekly_page = WeeklyReviewPage(self)
+        self.pages.addWidget(self.weekly_page)
         h.addWidget(self.pages, 1)
         self.setCentralWidget(root)
 
@@ -1717,7 +1726,8 @@ class ProductivityMainWindow(QMainWindow):
         self.nav_group.setExclusive(True)
         for key, text, ic in (("today", "Today", "today"), ("projects", "Projects", "review"),
                               ("calendar", "Calendar", "calendar"),
-                              ("chat", "Hermes Chat", "chat"), ("review", "Daily Review", "review")):
+                              ("chat", "Hermes Chat", "chat"), ("review", "Daily Review", "review"),
+                              ("weekly", "Weekly Review", "calendar")):
             b = QPushButton()
             b.setObjectName("nav")
             b.setCheckable(True)
@@ -2031,6 +2041,8 @@ class ProductivityMainWindow(QMainWindow):
         if key == "review":
             self.nav["review"][3].setText("")
             self.review_page.show_day(date.today())
+        if key == "weekly":
+            self.weekly_page.show_week(rs.week_start())
 
     def check_review_time(self):
         """Once a day, after review_hour, the companion suggests the daily review."""
@@ -2182,6 +2194,10 @@ class ProductivityMainWindow(QMainWindow):
         self.run_next_job()
         if self.pages.currentWidget() is self.review_page:
             self.review_page.refresh()
+        if self.pages.currentWidget() is self.weekly_page:
+            self.weekly_page.refresh()
+        if self.pages.currentWidget() is self.projects_page:
+            self.projects_page.runs.refresh()  # the "Hermes is drafting…" button
 
     def stop_hermes(self):
         self.queue.clear()
@@ -2219,6 +2235,8 @@ class ProductivityMainWindow(QMainWindow):
             self.ramble_set("failed", error=msg[:200])
         if kind == "ramble_update":
             self.ramble_update_failed(msg)
+        if kind in RESEARCH_KINDS:
+            self.research_job_failed(kind, msg, ctx)
 
     def on_job_done(self, kind, data, ctx):
         try:
@@ -2242,6 +2260,8 @@ class ProductivityMainWindow(QMainWindow):
                 self.ramble_ready(data, ctx)
             elif kind == "ramble_update":
                 self.ramble_update_ready(data, ctx)
+            elif kind in RESEARCH_KINDS:
+                self.research_job_done(kind, data, ctx)
         except (KeyError, TypeError, ValueError, AttributeError) as e:
             self.on_job_failed(kind, f"Unexpected answer from Hermes ({e})", ctx)
 
@@ -2618,6 +2638,8 @@ class ProductivityMainWindow(QMainWindow):
                 t["recurrence_spawned"] = True
                 self.data["tasks"].append(following)
             self.note_task_done(t["title"], t["done"])
+            # finished tasks are dropped overnight; this log keeps them for the weekly review
+            (rs.record_completion if t["done"] else rs.undo_completion)(self.data, t)
             if t["done"]:
                 self.data.setdefault("checkin", {})["last_task_done"] = datetime.now().replace(microsecond=0).isoformat()
             self.save_data()

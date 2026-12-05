@@ -258,8 +258,35 @@ def snapshot(w):
         "themes": [{"key": k, "label": v["label"], "accent": theme.palette(k, False)["accent"],
                     "accent_dark": theme.palette(k, True)["accent"]} for k, v in theme.THEMES.items()],
         "ramble_state": _ramble_data(w),
+        "research": _research_data(w),
         **model_data(w),
     }
+
+
+def _research_data(w):
+    """Deadline countdowns per project, which papers have a summary on the way, and Hermes's
+    research jobs; the projects themselves (with papers, runs and deadline) are in "projects"."""
+    import research as rs
+    if not hasattr(w, "research_busy"):
+        return {"deadlines": {}, "summarising": [], "drafting": [], "weekly_busy": False}
+    jobs = [(k, c) for k, _p, c in w.queue]
+    if w.current_job is not None:
+        jobs.append((w.current_job.kind, w.current_job.context))
+    return {
+        "deadlines": {p["id"]: rs.deadline_status(w.data, p) for p in w.data.get("projects", [])
+                      if p.get("deadline")},
+        "summarising": [(c or {}).get("paper_id") for k, c in jobs if k == "paper_summary"],
+        "drafting": [(c or {}).get("project_id") for k, c in jobs if k == "run_draft"],
+        "weekly_busy": any(k == "weekly_review" for k, _c in jobs),
+    }
+
+
+def weekly_data(w, start):
+    import research as rs
+    s = rs.week_stats(w.data, start)
+    s["busy"] = w.research_busy("weekly_review")
+    s["missing_steps"] = rs.missing_next_steps(w.data, s["review"])
+    return s
 
 
 def _pet_context(p):
@@ -629,6 +656,43 @@ def do_action(w, a: dict):
         answers = a.get("answers")
         w.ramble_create(plan, str(a.get("project_id", "") or ""),
                         answers=answers if isinstance(answers, dict) else None)
+    # ---- research: deadlines, reading list, run log, weekly review (research_host.py)
+    elif kind == "set_deadline":
+        w.set_project_deadline(_project(w, a)["id"], str(a.get("date", "") or ""), str(a.get("label", ""))[:80])
+    elif kind == "plan_backward":
+        pid = _project(w, a)["id"]
+        if a.get("apply"):
+            w.apply_deadline_plan(pid)
+        else:  # a preview for the page to confirm; nothing changes
+            return {**snapshot(w), "plan": w.deadline_plan(pid)}
+    elif kind == "add_paper":
+        paper = w.add_paper(_project(w, a)["id"], str(a.get("text", ""))[:500])
+        return {**snapshot(w), "paper_id": paper["id"]}
+    elif kind == "update_paper":
+        fields = {k: a[k] for k in ("status", "notes", "title") if k in a}
+        w.update_paper(_project(w, a)["id"], str(a.get("paper_id", "")), fields)
+    elif kind == "delete_paper":
+        w.delete_paper(_project(w, a)["id"], str(a.get("paper_id", "")))
+    elif kind == "summarise_paper":
+        w.summarise_paper(_project(w, a)["id"], str(a.get("paper_id", "")))
+    elif kind == "start_reading":
+        w.start_reading(_project(w, a)["id"], str(a.get("paper_id", "")))
+    elif kind in ("add_run", "update_run"):
+        fields = {k: str(a.get(k, "") or "") for k in ("date", "what", "params", "result", "output") if k in a}
+        if kind == "add_run":
+            run = w.add_run(_project(w, a)["id"], fields)
+            return {**snapshot(w), "run_id": run["id"]}
+        if "draft" in a:
+            fields["draft"] = bool(a["draft"])
+        w.update_run(_project(w, a)["id"], str(a.get("run_id", "")), fields)
+    elif kind == "delete_run":
+        w.delete_run(_project(w, a)["id"], str(a.get("run_id", "")))
+    elif kind == "draft_runs":
+        w.draft_runs(_project(w, a)["id"], str(a.get("notes", ""))[:20000], a.get("day") or None)
+    elif kind == "weekly_write":
+        w.request_weekly_review(a.get("start") or None)
+    elif kind == "weekly_add":
+        w.add_weekly_steps(a.get("start") or None)
     else:
         raise ValueError(f"Unknown action: {kind}")
     if w.pages.currentWidget() is w.review_page:
@@ -743,6 +807,11 @@ def _make_handler(server: WebServer):
                     d = date.fromisoformat(qs.get("day", [date.today().isoformat()])[0])
                     d = min(d, date.today())
                     return self._json(server.gui(lambda: review_data(server.w, d)))
+                if path == "/api/weekly":
+                    import research as rs
+                    start = rs.week_start(qs.get("start", [date.today().isoformat()])[0])
+                    start = min(start, rs.week_start())
+                    return self._json(server.gui(lambda: weekly_data(server.w, start)))
                 if path == "/api/calendar":
                     start = date.fromisoformat(qs.get("start", [date.today().isoformat()])[0])
                     days = max(1, min(31, int(qs.get("days", ["7"])[0])))

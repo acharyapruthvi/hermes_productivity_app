@@ -244,6 +244,30 @@ h4 { margin:12px 0 4px; font-size:15px; }
 .gadd .plus { color:var(--accent); font-size:18px; width:20px; text-align:center; }
 .gadd input { flex:1; border:0; background:transparent; outline:none; font-size:13px; padding:7px 0; }
 .picker .pop button { white-space:normal; }
+/* research: deadline line, tabs, reading list, run log, weekly review */
+.deadline { margin:6px 0 2px; font-size:13px; }
+.deadline b { font-weight:600; }
+.deadline.behind b, .deadline .why { color:var(--red); }
+.deadline.done b { color:var(--green); }
+.ptabs { margin:12px 0 2px; }
+.rtools { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin:12px 0 8px; }
+.rtools .field { flex:1; min-width:200px; margin:0; }
+.rtools select, .modal select.f2 { background:var(--fill); color:var(--text); border:1px solid transparent; border-radius:8px; padding:7px 10px; font:inherit; }
+.ritem { border-bottom:1px solid var(--sep); padding:9px 4px; }
+.ritem .rhead { display:flex; gap:10px; align-items:baseline; cursor:pointer; }
+.ritem .rhead .t { flex:1; font-weight:500; }
+.ritem .mark { color:var(--accent); width:14px; flex:none; }
+.ritem .rbody { display:none; padding:8px 0 4px 24px; font-size:13px; }
+.ritem.open .rbody { display:block; }
+.ritem .rbody p { margin:6px 0; }
+.ritem .rbody .acts { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
+.ritem .rbody textarea { width:100%; }
+.ritem.draft .rhead .t::before { content:"Draft · "; color:var(--orange); }
+pre.params { background:var(--fill); border-radius:8px; padding:8px 10px; margin:4px 0; white-space:pre-wrap; font:12px ui-monospace, Consolas, monospace; }
+.wproj { padding:8px 0 10px; border-bottom:1px solid var(--sep); }
+.wproj:last-child { border-bottom:0; }
+.wproj .meta { color:var(--sub); font-size:12px; }
+.wproj .bar { height:5px; background:var(--accent); border-radius:3px; margin:5px 0 2px; min-width:3px; }
 
 /* small dialog */
 .modal-back { position:fixed; inset:0; background:rgba(0,0,0,.35); z-index:40; display:grid; place-items:center; padding:16px; }
@@ -375,6 +399,7 @@ canvas#pixel { height:250px; }
     <button data-page="calendar"><svg viewBox="0 0 18 18" fill="none" stroke-width="1.6" stroke-linecap="round"><rect x="2.5" y="3.6" width="13" height="11.9" rx="3"/><path d="M2.5 7.2h13M6.1 1.8v3.2M11.9 1.8v3.2"/></svg>Calendar</button>
     <button data-page="chat"><svg viewBox="0 0 18 18" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2.2" y="2.9" width="13.6" height="10" rx="5"/><path d="M5.4 12.9l-1.1 3.3 4-3.3"/></svg>Hermes Chat</button>
     <button data-page="review"><svg viewBox="0 0 18 18" fill="none" stroke-width="1.6" stroke-linecap="round"><path d="M4.3 15.1v-5.4M9 15.1V6.1M13.7 15.1V2.5"/></svg>Daily Review<span class="count" id="countReview"></span></button>
+    <button data-page="weekly"><svg viewBox="0 0 18 18" fill="none" stroke-width="1.6" stroke-linecap="round"><rect x="2.5" y="3.6" width="13" height="11.9" rx="3"/><path d="M2.5 7.2h13M5.5 10.4h7M5.5 12.8h4"/></svg>Weekly Review</button>
   </nav>
   <div class="grow"></div>
   <div class="status" id="hermesStatus"></div>
@@ -482,6 +507,26 @@ canvas#pixel { height:250px; }
       </div>
     </div>
   </section>
+
+  <!-- Weekly review -->
+  <section class="page hidden" id="page-weekly">
+    <div class="head"><div><h1 class="large">Weekly Review</h1><div class="subtitle" id="wkRange"></div></div>
+      <div style="display:flex;gap:6px"><button class="btn icon" id="wkPrev">‹</button><button class="btn" id="wkThis">This week</button><button class="btn icon" id="wkNext">›</button></div></div>
+    <div class="tiles" id="wkTiles"></div>
+    <div class="rcols">
+      <div class="stack">
+        <div class="card"><h2 class="title2" style="font-size:17px">Projects this week</h2><div id="wkProjects"></div></div>
+        <div class="card"><h2 class="title2" style="font-size:17px">Quiet for 2+ weeks</h2><div id="wkIdle"></div></div>
+      </div>
+      <div class="card">
+        <h2 class="title2" style="font-size:17px">Next week</h2>
+        <p class="cap" style="font-size:13px">Hermes reads the week across your projects and picks what to push on next.</p>
+        <button class="btn primary" id="wkWrite" style="width:100%;height:36px">Plan next week with Hermes</button>
+        <div class="cap" id="wkStatus" style="margin-top:6px"></div>
+        <div id="wkResult"></div>
+      </div>
+    </div>
+  </section>
 </main>
 <div id="toast"></div>
 
@@ -566,7 +611,11 @@ function apply(st) {
   if (page === "chat" && (st.chat_count !== chatCount || st.typing !== chatTyping)) loadChat();
   if (page === "review" && (first || st._reviewKey !== reviewKey(st))) loadReview();
   st._reviewKey = reviewKey(st);
+  const wk = JSON.stringify([st.research && st.research.weekly_busy, st.hermes.busy]);
+  if (page === "weekly" && (first || wk !== weeklyKey)) loadWeekly();
+  weeklyKey = wk;
 }
+let weeklyKey = null;
 const reviewKey = st => JSON.stringify([st.tasks.map(t => t.done), st.sessions, st.hermes.busy]);
 
 function renderTasks() {
@@ -1539,19 +1588,68 @@ $("#note").onchange = () => R && act({ type: "review_note", day: R.day, note: $(
 $("#writeBtn").onclick = async () => { if (!R) return; if ($("#note").value !== (R.note || "")) await act({ type: "review_note", day: R.day, note: $("#note").value });
   await act({ type: "review_write", day: R.day }); loadReview(); };
 
+// ---------------------------------------------------------------- weekly review
+let W = null, weekStart = null;
+async function loadWeekly() {
+  try { W = await req(`/api/weekly?start=${weekStart || ""}`); renderWeekly(); } catch (e) {}
+}
+function renderWeekly() {
+  const w = W, t = w.totals;
+  $("#wkRange").textContent = (w.is_current ? "This week, " : "Week of ") + w.label;
+  $("#wkNext").disabled = w.is_current; $("#wkThis").disabled = w.is_current;
+  const tile = (label, v, sub) => `<div class="tile"><div class="cap">${label}</div><div class="v">${v}</div><div class="cap">${sub}</div></div>`;
+  const active = w.projects.filter(r => r.active).length;
+  $("#wkTiles").innerHTML = tile("Focus time", fmtMin(t.focus), `across ${active} active project${active === 1 ? "" : "s"}`) +
+    tile("Tasks done", t.tasks_done, "") + tile("Papers read", t.papers_read, "") + tile("Runs logged", t.runs, "");
+  const top = Math.max(1, ...w.projects.map(r => r.focus)), pl = (n, s) => `${n} ${s}${n === 1 ? "" : "s"}`;
+  $("#wkProjects").innerHTML = w.projects.length ? w.projects.map(r => {
+    const bits = [r.focus ? fmtMin(r.focus) + " focus" : "", r.tasks_done ? pl(r.tasks_done, "task") + " done" : "",
+      r.papers_read.length ? pl(r.papers_read.length, "paper") + " read" : "", r.runs ? pl(r.runs, "run") + " logged" : ""].filter(Boolean);
+    const dl = r.deadline, bad = dl && (dl.status === "behind" || dl.status === "past");
+    return `<div class="wproj"><b>${esc(r.title)}</b><div class="meta">${esc((bits.length ? bits : ["no activity this week"]).join(" · "))} · ${r.open} open (${fmtMin(r.open_minutes)})</div>
+      ${r.focus ? `<div class="bar" style="width:${Math.round(100 * r.focus / top)}%"></div>` : ""}
+      ${r.done.length ? `<div class="meta">Finished: ${esc(r.done.slice(0, 4).join(", "))}</div>` : ""}
+      ${dl ? `<div class="meta" style="${bad ? "color:var(--red)" : dl.status === "done" ? "color:var(--green)" : ""}">⚑ ${esc(dl.headline)}</div>` : ""}</div>`;
+  }).join("") : '<p class="cap">No projects yet.</p>';
+  $("#wkIdle").innerHTML = w.idle.length
+    ? `<ul class="bl">${w.idle.map(r => `<li><span style="color:var(--ter)">○</span><span><b>${esc(r.title)}</b> <span class="cap">— ${r.idle_days === null ? "no activity recorded yet" : `last touched ${r.idle_days} days ago`}</span></span></li>`).join("")}</ul>
+       <p class="cap">Restart them, or pause them on purpose so they stop nagging.</p>`
+    : '<p class="cap">Every project moved in the last two weeks.</p>';
+  const v = w.review, b = $("#wkWrite");
+  b.disabled = w.busy; b.textContent = w.busy ? "Hermes is writing…" : v ? "Rewrite the plan" : "Plan next week with Hermes";
+  $("#wkStatus").textContent = w.busy ? "Hermes is reading your week…" : v ? `Written ${v.written}` : "";
+  $("#wkResult").innerHTML = !v ? "" : `<p style="font-size:14px">${esc(v.summary)}</p>` +
+    v.push.map(it => `<p><b>Push on ${esc(it.project)}</b><br><span class="cap">${esc(it.why)}</span></p>
+      <ul class="bl">${it.next.map(s => `<li><span style="color:var(--accent)">+</span>${esc(s.title)} <span class="cap">(${s.minutes} min)</span></li>`).join("")}</ul>`).join("") +
+    (v.stalled ? `<p><b>Stalled</b><br>${esc(v.stalled)}</p>` : "") +
+    (w.missing_steps.length ? `<button class="btn" id="wkAdd">Add ${w.missing_steps.length} next step${w.missing_steps.length === 1 ? "" : "s"} to the projects</button>` : "");
+  const add = $("#wkAdd"); if (add) add.onclick = async () => { await act({ type: "weekly_add", start: w.start }); loadWeekly(); };
+}
+const shiftWeek = n => { const d = new Date((W ? W.start : iso(new Date())) + "T12:00"); d.setDate(d.getDate() + 7 * n); weekStart = iso(d); loadWeekly(); };
+$("#wkPrev").onclick = () => shiftWeek(-1);
+$("#wkNext").onclick = () => shiftWeek(1);
+$("#wkThis").onclick = () => { weekStart = null; loadWeekly(); };
+$("#wkWrite").onclick = async () => { if (!W) return; await act({ type: "weekly_write", start: W.start }); loadWeekly(); };
+
 // ---------------------------------------------------------------- projects
 let projectId = null, projKey = null, typingIn = null;
 const closedGroups = new Set(JSON.parse(localStorage.getItem("hermesClosedGroups") || "[]"));
+let projTab = "tasks", paperFilter = "", runQuery = "", runDays = 0;
+const openItems = new Set();   // expanded papers and runs
+const deadlineOf = id => ((S.research || {}).deadlines || {})[id] || null;
 function renderProjects() {
   if (!S || page !== "projects") return;
-  if (document.activeElement && document.activeElement.closest && document.activeElement.closest("#pdetail .gadd")) return;  // don't wipe what you're typing
+  // don't wipe what you're typing (task adds, paper links, run search, notes)
+  if (document.activeElement && document.activeElement.closest && document.activeElement.closest("#pdetail .gadd, #pdetail .rtools, #pdetail textarea")) return;
   const ps = S.projects || [];
   if (!projectId || !findProject(projectId)) projectId = (findProject(S.selected_project_id) || ps[0] || {}).id || null;
-  const key = JSON.stringify([ps, S.tasks, projectId, S.active_group]);
+  const key = JSON.stringify([ps, S.tasks, projectId, S.active_group, S.research, projTab, paperFilter, S.hermes.busy]);
   if (key === projKey) return;
   projKey = key;
   $("#plist").innerHTML = ps.length
-    ? ps.map(p => `<button data-pid="${esc(p.id)}" class="${p.id === projectId ? "on" : ""}">${esc(p.title)}</button>`).join("")
+    ? ps.map(p => { const dl = deadlineOf(p.id), bad = dl && (dl.status === "behind" || dl.status === "past");
+        const tag = dl && dl.status !== "done" ? ` <span class="cap" style="${bad ? "color:var(--red)" : ""}">${bad ? "⚠ " : ""}${dl.days_left >= 0 ? dl.days_left + "d" : esc(dl.when)}</span>` : "";
+        return `<button data-pid="${esc(p.id)}" class="${p.id === projectId ? "on" : ""}" title="${esc(dl ? dl.headline : p.title)}">${esc(p.title)}${tag}</button>`; }).join("")
     : `<div class="cap">No projects yet.</div>`;
   const p = findProject(projectId), d = $("#pdetail");
   if (!p) {
@@ -1586,18 +1684,179 @@ function renderProjects() {
           <button class="more" title="Details">⋯</button></li>`).join("")}</ul>
         <div class="gadd"><span class="plus">+</span><input data-addto="${esc(gid)}" placeholder="Add a task${g ? " to " + esc(g.title) : ""}" maxlength="120" autocomplete="off"></div></div></div>`;
   };
+  const dl = deadlineOf(p.id), papers = p.papers || [], runs = p.runs || [];
+  const unread = papers.filter(x => x.status !== "read").length;
+  const tab = (k, label) => `<button data-ptab="${k}" class="${projTab === k ? "on" : ""}">${label}</button>`;
+  let body;
+  if (projTab === "reading") body = readingHtml(p);
+  else if (projTab === "runs") body = runsHtml(p);
+  else body = groups.map(g => section(g, tasks.filter(t => t.group_id === g.id))).join("") + section(null, tasks.filter(t => !ids.has(t.group_id)));
   d.innerHTML = `<h2 class="title2">${esc(p.title)}</h2>
     ${p.description ? `<div class="pdesc">${esc(p.description)}</div>` : ""}
     <div class="cap">${done}/${tasks.length} done · ${mins} min estimated remaining</div>
+    ${deadlineHtml(dl)}
     <div class="pactions">
       <button class="btn" data-pa="edit">Edit project</button>
       <button class="btn danger" data-pa="delete">Delete project…</button>
       <button class="btn" data-pa="group">New group</button>
       <button class="btn" data-pa="ai" ${S.hermes.busy ? "disabled" : ""}>✦ AI suggest</button>
       <button class="btn" data-pa="schedule">Schedule today</button>
+      <button class="btn" data-pa="deadline" title="Give the project a hard date; Hermes plans backward from it">Deadline…</button>
+      <button class="btn" data-pa="planback" ${dl && dl.days_left > 0 && dl.open ? "" : "disabled"} title="Give each open task a target date between now and the deadline">Plan backward</button>
     </div>
-    ${groups.map(g => section(g, tasks.filter(t => t.group_id === g.id))).join("")}
-    ${section(null, tasks.filter(t => !ids.has(t.group_id)))}`;
+    <div class="seg ptabs">${tab("tasks", "Tasks")}${tab("reading", "Reading list" + (unread ? ` (${unread})` : ""))}${tab("runs", "Run log" + (runs.length ? ` (${runs.length})` : ""))}</div>
+    ${body}`;
+  if (projTab === "runs") renderRunList(p);
+}
+function deadlineHtml(dl) {
+  if (!dl) return "";
+  const cls = dl.status === "behind" || dl.status === "past" ? "behind" : dl.status === "done" ? "done" : "";
+  const n = dl.days_left, count = n === 0 ? "today" : n > 0 ? `in ${n} day${n === 1 ? "" : "s"}` : `${-n} day${n === -1 ? "" : "s"} ago`;
+  return `<div class="deadline ${cls}"><b>⚑ ${esc(dl.headline)}</b> · <span class="cap">${count}</span>` +
+    (dl.status === "behind" ? `<div class="why">Behind: ${esc(dl.reasons.join("; "))}.</div>` : "") + "</div>";
+}
+
+// ---- reading list
+const MARK = { to_read: "○", reading: "◐", read: "●" }, STATUS = { to_read: "To read", reading: "Reading", read: "Read" };
+function cite(x) {
+  const a = x.authors || [], last = n => n.trim().split(/\s+/).pop();
+  const who = !a.length ? "" : a.length === 1 ? last(a[0]) : a.length === 2 ? `${last(a[0])} & ${last(a[1])}` : `${last(a[0])} et al.`;
+  return [who, x.year ? `(${x.year})` : ""].filter(Boolean).join(" ");
+}
+function readingHtml(p) {
+  const papers = (p.papers || []).filter(x => !paperFilter || x.status === paperFilter);
+  const busy = new Set((S.research || {}).summarising || []);
+  const opts = [["", "All papers"], ["to_read", "To read"], ["reading", "Reading"], ["read", "Read"]]
+    .map(([v, l]) => `<option value="${v}" ${v === paperFilter ? "selected" : ""}>${l}</option>`).join("");
+  const item = x => {
+    const t = S.tasks.find(k => k.id === x.task_id), label = x.title || x.ref || "Untitled paper";
+    const working = x.lookup === "pending" || x.lookup === "summarising" || busy.has(x.id);
+    const meta = [(x.authors || []).slice(0, 6).join(", ") + ((x.authors || []).length > 6 ? " et al." : ""), x.venue, x.year].filter(Boolean).join(", ");
+    const state = x.lookup === "pending" ? '<p class="cap">Looking it up…</p>' : working ? '<p class="cap">Hermes is writing the summary…</p>'
+      : x.lookup_error ? `<p class="hint">${esc(x.lookup_error)}</p>` : "";
+    return `<div class="ritem ${openItems.has(x.id) ? "open" : ""}" data-paper="${esc(x.id)}">
+      <div class="rhead"><span class="mark">${MARK[x.status] || "○"}</span><span class="t">${esc(label)}</span><span class="cap">${esc(cite(x))}${working ? " …" : ""}</span></div>
+      <div class="rbody">
+        ${meta ? `<div class="cap">${esc(meta)}</div>` : ""}${x.url ? `<div><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.url)}</a></div>` : ""}
+        ${state}
+        ${(x.summary || []).length ? `<p><b>Summary</b></p><ul class="bl">${x.summary.map(s => `<li><span>•</span>${esc(s)}</li>`).join("")}</ul>` : ""}
+        ${x.abstract ? `<p class="cap"><b>Abstract.</b> ${esc(x.abstract)}</p>` : ""}
+        <p class="cap">${STATUS[x.status]}${x.read_on ? " on " + esc(x.read_on) : ""}${t ? ` · ${t.actual_minutes || 0} of ${t.minutes || 45} min timed` : ""} · added ${esc(x.added || "")}</p>
+        <textarea class="field" data-notes rows="3" placeholder="Your notes on this paper">${esc(x.notes || "")}</textarea>
+        <div class="acts"><button class="btn primary" data-ra="read" title="Adds a timed “Read:” task on Today, so the time counts">${t && !t.done ? "Keep reading" : "Start reading"}</button>
+          <select class="f2" data-ra-status>${Object.entries(STATUS).map(([v, l]) => `<option value="${v}" ${v === x.status ? "selected" : ""}>${l}</option>`).join("")}</select>
+          <button class="btn" data-ra="notes">Save notes</button>
+          <button class="btn" data-ra="summ" ${working ? "disabled" : ""}>Summarise again</button>
+          <button class="btn danger" data-ra="del" style="margin-left:auto">Remove</button></div>
+      </div></div>`;
+  };
+  return `<div class="rtools"><input class="field" id="paperRef" placeholder="Paste a DOI, arXiv ID or link (or type a title) and press Enter" maxlength="500" autocomplete="off">
+      <button class="btn primary" data-ra="add">Add paper</button><select id="paperFilter">${opts}</select></div>
+    ${papers.length ? papers.map(item).join("") : `<p class="cap">${(p.papers || []).length ? "Nothing with this status." :
+      "No papers here yet. Paste a DOI (10.1016/…), an arXiv ID (2401.01234) or a link; Hermes fetches the title, authors and abstract and writes a three-line summary."}</p>`}`;
+}
+async function addPaper(p) {
+  const inp = $("#paperRef"), text = inp.value.trim(); if (!text) return;
+  const st = await act({ type: "add_paper", project_id: p.id, text });
+  if (st) { inp.value = ""; paperFilter = ""; if (st.paper_id) openItems.add(st.paper_id); inp.blur(); projKey = null; renderProjects(); }
+}
+
+// ---- run log
+function runsHtml(p) {
+  const drafting = ((S.research || {}).drafting || []).includes(p.id);
+  const opts = [[0, "All time"], [7, "Last 7 days"], [30, "Last 30 days"]].map(([v, l]) => `<option value="${v}" ${v === runDays ? "selected" : ""}>${l}</option>`).join("");
+  return `<div class="rtools"><input class="field" id="runSearch" placeholder="Search what you ran, settings, results, folders" value="${esc(runQuery)}" autocomplete="off">
+      <select id="runRange">${opts}</select>
+      <button class="btn" data-ru="draft" ${drafting ? "disabled" : ""} title="Hermes turns the day's notes into log entries for you to check">${drafting ? "Hermes is drafting…" : "✦ Draft from notes…"}</button>
+      <button class="btn primary" data-ru="add">Log a run</button></div><div id="runList"></div>`;
+}
+function filterRuns(runs) {  // same rules as research.filter_runs
+  const words = runQuery.toLowerCase().split(/\s+/).filter(Boolean);
+  const since = runDays ? (() => { const d = new Date(); d.setDate(d.getDate() - runDays + 1); return iso(d); })() : "";
+  return runs.filter(r => (!since || (r.date || "") >= since) &&
+      words.every(w => ["what", "params", "result", "output", "date"].map(k => r[k] || "").join(" ").toLowerCase().includes(w)))
+    .sort((a, b) => (b.date || "").localeCompare(a.date || "") || (b.id || "").localeCompare(a.id || ""));
+}
+function renderRunList(p) {
+  const box = $("#runList"); if (!box) return;
+  const all = p.runs || [], runs = filterRuns(all);
+  box.innerHTML = runs.length ? runs.map(r => `<div class="ritem ${r.draft ? "draft" : ""} ${openItems.has(r.id) ? "open" : ""}" data-run="${esc(r.id)}">
+      <div class="rhead"><span class="cap" style="width:84px;flex:none">${esc(r.date)}</span><span class="t">${esc(r.what)}</span>
+        <span class="cap" style="max-width:40%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc((r.result || "").split("\n")[0])}</span></div>
+      <div class="rbody">
+        ${r.draft ? '<p class="hint">Drafted by Hermes from your notes. Check it, then confirm.</p>' : ""}
+        ${r.params ? `<b>Settings</b><pre class="params">${esc(r.params)}</pre>` : ""}
+        ${r.result ? `<p><b>Result</b><br>${esc(r.result).replace(/\n/g, "<br>")}</p>` : ""}
+        ${r.output ? `<p><b>Output</b> <code style="user-select:all">${esc(r.output)}</code></p>` : ""}
+        <div class="acts">${r.draft ? '<button class="btn primary" data-ru="confirm">Confirm draft</button>' : ""}
+          <button class="btn" data-ru="edit">Edit…</button><button class="btn" data-ru="again">Log again with these settings</button>
+          <button class="btn danger" data-ru="del" style="margin-left:auto">Delete</button></div>
+      </div></div>`).join("")
+    : `<p class="cap">${all.length ? "No runs match." : "No runs logged yet. Log each processing run or experiment with its settings, so you can answer “what did I do last week, and with which settings?”"}</p>`;
+}
+function runDialog(p, run, preset) {
+  const r = run || preset || {};
+  modal(`<h3>${run ? "Edit log entry" : "Log a run"}</h3>
+    <div class="row2"><label>Date<input class="field" name="date" type="date" value="${esc(r.date || iso(new Date()))}"></label><span></span></div>
+    <label>What you ran<input class="field" name="what" maxlength="300" required value="${esc(r.what || "")}" placeholder="e.g. CRISM atmospheric correction, scene FRT0000A1B2"></label>
+    <label>Settings (one per line)<textarea class="field" name="params" rows="5" style="font-family:ui-monospace,Consolas,monospace" placeholder="binning = 2&#10;filter = median 5x5&#10;software = CAT 7.4">${esc(r.params || "")}</textarea></label>
+    <label>Result<textarea class="field" name="result" rows="3" placeholder="What came out, and whether it worked">${esc(r.result || "")}</textarea></label>
+    <label>Output folder or file<input class="field" name="output" maxlength="500" value="${esc(r.output || "")}"></label>`,
+    async back => {
+      const f = n => back.querySelector(`[name=${n}]`).value;
+      const fields = { date: f("date"), what: f("what").trim(), params: f("params"), result: f("result"), output: f("output") };
+      if (!fields.what) return false;
+      const st = await act(run ? { type: "update_run", project_id: p.id, run_id: run.id, draft: false, ...fields }
+                               : { type: "add_run", project_id: p.id, ...fields });
+      if (!st) return false;
+      if (st.run_id) openItems.add(st.run_id);
+      projKey = null; renderProjects();
+    });
+}
+function draftDialog(p) {
+  const back = modal(`<h3>Draft log entries with Hermes</h3>
+    <div class="row2"><label>Day<input class="field" name="day" type="date" value="${iso(new Date())}"></label><span></span></div>
+    <label>Notes<textarea class="field" name="notes" rows="8" placeholder="Paste or type the day's notes: what you ran, settings, what happened. Hermes also uses the focus sessions and tasks finished that day."></textarea></label>
+    <p class="cap">Hermes copies settings exactly as written. Drafts are marked until you confirm them.</p>`,
+    async back => {
+      const st = await act({ type: "draft_runs", project_id: p.id, day: back.querySelector("[name=day]").value,
+                             notes: back.querySelector("[name=notes]").value });
+      if (!st) return false;
+      toast("Hermes is drafting log entries…"); projKey = null; renderProjects();
+    });
+  back.querySelector(".btns .primary").textContent = "Draft";
+}
+
+// ---- deadline and backward planning
+function deadlineDialog(p) {
+  const dl = p.deadline || null;
+  const def = (() => { const d = new Date(); d.setDate(d.getDate() + 42); return iso(d); })();
+  const back = modal(`<h3>Project deadline</h3>
+    <label class="inline"><input type="checkbox" name="on" ${dl ? "checked" : ""}> This project has a hard deadline</label>
+    <div class="row2"><label>Due<input class="field" name="date" type="date" value="${esc(dl ? dl.date : def)}"></label>
+      <label>What<input class="field" name="label" maxlength="80" value="${esc(dl ? dl.label : "")}" placeholder="e.g. LPSC abstract"></label></div>
+    <p class="cap">Hermes plans backward from this date: how much is left, how many hours a week that needs, and a warning when you fall behind.</p>`,
+    async back => {
+      const on = back.querySelector("[name=on]").checked;
+      const st = await act({ type: "set_deadline", project_id: p.id, date: on ? back.querySelector("[name=date]").value : "",
+                             label: back.querySelector("[name=label]").value.trim() });
+      if (!st) return false;
+      projKey = null; renderProjects();
+      const now = ((st.research || {}).deadlines || {})[p.id];
+      if (now && now.open && now.days_left > 0) setTimeout(() => planBackward(p, true), 50);
+    });
+  const sync = () => back.querySelectorAll("[name=date],[name=label]").forEach(i => i.disabled = !back.querySelector("[name=on]").checked);
+  back.querySelector("[name=on]").onchange = sync; sync();
+}
+async function planBackward(p, offered) {
+  const st = await act({ type: "plan_backward", project_id: p.id });
+  if (!st || !st.plan) return;
+  const plan = st.plan;
+  if (!plan.changes.length) { if (!offered) toast("Every open task already has a date"); return; }
+  const list = plan.changes.slice(0, 14).map(c => `• ${c.due.slice(0, 10)}  ${c.title}`).join("\n");
+  const more = plan.changes.length > 14 ? `\n…and ${plan.changes.length - 14} more` : "";
+  if (!confirm(`${plan.summary}\n\n${list}${more}\n\nSet ${plan.changes.length} target date${plan.changes.length === 1 ? "" : "s"}? Tasks that already have a date keep it.`)) return;
+  if (await act({ type: "plan_backward", project_id: p.id, apply: true })) { toast("Planned backward"); projKey = null; renderProjects(); }
 }
 $("#plist").addEventListener("click", e => {
   const b = e.target.closest("[data-pid]"); if (!b) return;
@@ -1616,6 +1875,36 @@ $("#pdetail").addEventListener("click", e => {
     if (k === "group") { const t = prompt("Group name (for example Figures):"); if (t && t.trim()) act({ type: "create_group", project_id: p.id, title: t.trim() }); }
     if (k === "ai") { act({ type: "ai_suggest", project_id: p.id }); toast("Asking Hermes for tasks…"); }
     if (k === "schedule") act({ type: "schedule_project", project_id: p.id }).then(() => show("today"));
+    if (k === "deadline") deadlineDialog(p);
+    if (k === "planback") planBackward(p);
+    return;
+  }
+  const tb = e.target.closest("[data-ptab]");
+  if (tb) { projTab = tb.dataset.ptab; projKey = null; renderProjects(); return; }
+  const rhead = e.target.closest(".ritem .rhead");
+  if (rhead) { const it = rhead.parentElement, id = it.dataset.paper || it.dataset.run;
+    openItems.has(id) ? openItems.delete(id) : openItems.add(id); it.classList.toggle("open"); return; }
+  const ra = e.target.closest("[data-ra]");
+  if (ra) {
+    const k = ra.dataset.ra, item = ra.closest("[data-paper]"), pid = item && item.dataset.paper;
+    const x = pid && (p.papers || []).find(q => q.id === pid);
+    if (k === "add") addPaper(p);
+    if (k === "read") act({ type: "start_reading", project_id: p.id, paper_id: pid }).then(st => { if (st) { show("today"); toast("Reading task is on Today. Press Start to time it."); } });
+    if (k === "notes") act({ type: "update_paper", project_id: p.id, paper_id: pid, notes: item.querySelector("[data-notes]").value }).then(st => st && toast("Notes saved"));
+    if (k === "summ") act({ type: "summarise_paper", project_id: p.id, paper_id: pid });
+    if (k === "del" && x && confirm(`Remove “${x.title || x.ref}” from the reading list?`)) act({ type: "delete_paper", project_id: p.id, paper_id: pid });
+    return;
+  }
+  const ru = e.target.closest("[data-ru]");
+  if (ru) {
+    const k = ru.dataset.ru, item = ru.closest("[data-run]"), rid = item && item.dataset.run;
+    const r = rid && (p.runs || []).find(q => q.id === rid);
+    if (k === "add") runDialog(p);
+    if (k === "draft") draftDialog(p);
+    if (k === "edit" && r) runDialog(p, r);
+    if (k === "again" && r) runDialog(p, null, { what: r.what, params: r.params, output: r.output });
+    if (k === "confirm" && r) act({ type: "update_run", project_id: p.id, run_id: rid, draft: false });
+    if (k === "del" && r && confirm(`Delete “${r.what}” (${r.date})?`)) act({ type: "delete_run", project_id: p.id, run_id: rid });
     return;
   }
   const w = e.target.closest("[data-work]");
@@ -1646,7 +1935,21 @@ $("#pdetail").addEventListener("click", e => {
   else if (e.target.closest(".more")) taskDetails(li.dataset.id);
 });
 $("#pdetail").addEventListener("dblclick", e => { const li = e.target.closest(".task"); if (li && !e.target.closest("button")) taskDetails(li.dataset.id); });
+$("#pdetail").addEventListener("change", e => {
+  const p = findProject(projectId); if (!p) return;
+  if (e.target.id === "paperFilter") { paperFilter = e.target.value; e.target.blur(); projKey = null; renderProjects(); }
+  if (e.target.id === "runRange") { runDays = +e.target.value; e.target.blur(); renderRunList(p); }
+  if (e.target.matches("[data-ra-status]")) {
+    const pid = e.target.closest("[data-paper]").dataset.paper; e.target.blur();
+    act({ type: "update_paper", project_id: p.id, paper_id: pid, status: e.target.value });
+  }
+});
+$("#pdetail").addEventListener("input", e => {
+  if (e.target.id === "runSearch") { runQuery = e.target.value; const p = findProject(projectId); if (p) renderRunList(p); }
+});
 $("#pdetail").addEventListener("keydown", e => {
+  if (e.target.id === "paperRef" && e.key === "Enter") { e.preventDefault(); const p = findProject(projectId); if (p) addPaper(p); return; }
+  if (e.target.id === "runSearch" && e.key === "Escape") { e.target.value = runQuery = ""; e.target.blur(); const p = findProject(projectId); if (p) renderRunList(p); return; }
   const inp = e.target.closest("[data-addto]");
   if (!inp || e.key !== "Enter" || !inp.value.trim()) return;
   const title = inp.value.trim(); inp.value = "";
@@ -2027,12 +2330,13 @@ function show(p) {
   if (p === "projects") { projKey = null; renderProjects(); }
   if (p === "chat") { loadChat(); setTimeout(() => $("#chatInput").focus(), 50); }
   if (p === "review") { reviewDay = null; loadReview(); }
+  if (p === "weekly") { weekStart = null; loadWeekly(); }
   history.replaceState(null, "", p === "today" ? "/" : "/#" + p);
 }
 document.querySelectorAll("#nav button").forEach(b => b.onclick = () => show(b.dataset.page));
 addEventListener("keydown", e => {
   if (!(e.metaKey || e.ctrlKey)) return;
-  const k = { "1": "today", "2": "projects", "3": "calendar", "4": "chat", "5": "review" }[e.key];
+  const k = { "1": "today", "2": "projects", "3": "calendar", "4": "chat", "5": "review", "6": "weekly" }[e.key];
   if (k) { e.preventDefault(); show(k); }
   if (e.key === "Enter" && S) { e.preventDefault(); $("#startBtn").click(); }
 });

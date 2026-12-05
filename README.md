@@ -127,6 +127,27 @@ for the Daily Review reminder, `sync_folder` for syncing.
   tomorrow and stale tasks to let go (asks before removing). Reminder once a day after `review_hour`.
 - About 90 days of history are kept in `app_data.json` under `history`.
 
+### Research tools: deadlines, reading list, run log, weekly review
+Logic in `research.py` (no Qt), window actions in `research_host.py`, desktop widgets in `research_view.py`;
+the web page calls the same actions. Everything is stored inside each project, so it syncs with projects.
+- **Deadline** (Projects → Deadline menu): a hard date for the project. The project shows a countdown such as
+  "LPSC abstract due Mar 10, so 14 tasks over 6 weeks, about 4 h/week". **Plan backward** gives each open task
+  without a date a target date, spread by effort in group order, leaving a buffer before the deadline
+  (10% of the time left, 1–7 days). After a week, a project is marked **behind** if the last two weeks'
+  focus time is under 75% of the pace needed, or a task is past its target date. A warning appears once a
+  day from 9:00.
+- **Reading list** tab: paste a DOI, arXiv ID or link. The app looks the paper up (arXiv API, Crossref, or
+  the page's citation tags) and Hermes writes a three-line summary. If the lookup finds nothing (Crossref
+  often has no abstract), Hermes is asked to search for it. **Start reading** adds a timed "Read: …" task
+  (Reading group) on Today. Timing it marks the paper Reading, and finishing it marks it Read.
+- **Run log** tab: date, what you ran, settings, result, output folder. Search covers all fields, with a
+  7/30-day filter. **Draft from notes** asks Hermes to turn the day's notes (plus that day's focus sessions
+  and finished tasks) into entries, marked as drafts until you confirm them.
+- **Weekly Review** (`Ctrl+6`): per-project focus, tasks done, papers read and runs logged for the week
+  (Monday–Sunday), projects with no activity for 2+ weeks, and **Plan next week with Hermes**, which
+  picks up to three projects to push on with next steps you can add as tasks. Finished tasks are kept
+  in `completions` so they still count after the nightly clean-up.
+
 ### Calendar (`Ctrl+3`)
 Day / week / month views of Google Calendar; add and delete events; event colours by category (Hermes sorts
 new event titles into workout, work, meeting, study, personal, meal, other).

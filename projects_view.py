@@ -6,9 +6,12 @@ from PyQt6.QtCore import QDate, QDateTime, Qt
 from PyQt6.QtWidgets import (
     QCheckBox, QComboBox, QDateEdit, QDateTimeEdit, QDialog, QDialogButtonBox,
     QFormLayout, QFrame, QHBoxLayout, QInputDialog, QLabel, QLineEdit, QListWidget,
-    QListWidgetItem, QMenu, QMessageBox, QPlainTextEdit, QPushButton, QSpinBox, QTreeWidget,
+    QListWidgetItem, QMenu, QMessageBox, QPlainTextEdit, QPushButton, QSpinBox, QTabWidget, QTreeWidget,
     QTreeWidgetItem, QVBoxLayout, QWidget,
 )
+
+import research as rs
+from research_view import DeadlineDialog, ReadingPanel, RunLogPanel, deadline_html
 
 
 class ProjectDialog(QDialog):
@@ -182,9 +185,13 @@ class ProjectsPage(QWidget):
         self.description.setObjectName("secondary")
         self.stats = QLabel("")
         self.stats.setObjectName("caption")
+        self.deadline_lbl = QLabel("")
+        self.deadline_lbl.setWordWrap(True)
+        self.deadline_lbl.setTextFormat(Qt.TextFormat.RichText)
         lay.addWidget(self.project_title)
         lay.addWidget(self.description)
         lay.addWidget(self.stats)
+        lay.addWidget(self.deadline_lbl)
         actions = QHBoxLayout()
         more = QHBoxLayout()  # a second row, so the buttons fit a normal window width
         edit = QPushButton("Edit project")
@@ -211,6 +218,16 @@ class ProjectsPage(QWidget):
         actions.addWidget(self.work_on_group_button)
         actions.addWidget(schedule)
         actions.addStretch()
+        # one menu button keeps the rows short enough for the smallest window
+        self.deadline_button = QPushButton("Deadline")
+        self.deadline_button.setToolTip("Give the project a hard date; Hermes plans backward from it")
+        deadline_menu = QMenu(self.deadline_button)
+        deadline_menu.addAction("Set deadline…", self.deadline_dialog)
+        self.plan_back_action = deadline_menu.addAction("Plan backward…", self.plan_backward_dialog)
+        self.plan_back_action.setToolTip("Give each open task a target date between now and the deadline")
+        self.remove_deadline_action = deadline_menu.addAction("Remove deadline", self.remove_deadline)
+        self.deadline_button.setMenu(deadline_menu)
+        actions.insertWidget(actions.count() - 1, self.deadline_button)  # before the stretch
         more.addWidget(gen_tasks)
         more.addWidget(template)
         more.addWidget(edit)
@@ -224,8 +241,20 @@ class ProjectsPage(QWidget):
         self.task_list.itemDoubleClicked.connect(self._edit_task_item)
         self.task_list.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.task_list.customContextMenuRequested.connect(self._group_menu)
-        lay.addWidget(QLabel("Tasks — double-click a task for details · right-click a group to rename, move or delete it"))
-        lay.addWidget(self.task_list, 1)
+        tasks_tab = QWidget()
+        tl = QVBoxLayout(tasks_tab)
+        tl.setContentsMargins(0, 8, 0, 0)
+        hint = QLabel("Double-click a task for details · right-click a group to rename, move or delete it")
+        hint.setObjectName("caption")
+        tl.addWidget(hint)
+        tl.addWidget(self.task_list, 1)
+        self.reading = ReadingPanel(window)
+        self.runs = RunLogPanel(window)
+        self.tabs = QTabWidget()
+        self.tabs.addTab(tasks_tab, "Tasks")
+        self.tabs.addTab(self.reading, "Reading list")
+        self.tabs.addTab(self.runs, "Run log")
+        lay.addWidget(self.tabs, 1)
         body.addWidget(right, 1)
         outer.addLayout(body, 1)
 
@@ -234,7 +263,13 @@ class ProjectsPage(QWidget):
         self.project_list.blockSignals(True)
         self.project_list.clear()
         for project in self.window.data.get("projects", []):
-            item = QListWidgetItem(project["title"])
+            st = rs.deadline_status(self.window.data, project)
+            label = project["title"]
+            if st and st["status"] not in ("done",):
+                flag = "⚠ " if st["status"] in ("behind", "past") else ""
+                label += f"   {flag}{st['days_left']}d" if st["days_left"] >= 0 else f"   ⚠ {st['when']}"
+            item = QListWidgetItem(label)
+            item.setToolTip(st["headline"] if st else project["title"])
             item.setData(Qt.ItemDataRole.UserRole, project["id"])
             self.project_list.addItem(item)
             if project["id"] == selected:
@@ -288,6 +323,53 @@ class ProjectsPage(QWidget):
         box.setDefaultButton(box.keep_button)
         box.setEscapeButton(QMessageBox.StandardButton.Cancel)
         return box
+
+    def deadline_dialog(self):
+        project = self.window.current_project()
+        if not project:
+            return
+        dlg = DeadlineDialog(self, project)
+        if dlg.exec() == QDialog.DialogCode.Accepted:
+            when, label = dlg.values()
+            self.window.set_project_deadline(project["id"], when, label)
+            st = rs.deadline_status(self.window.data, project)
+            if st and st["open"] and st["days_left"] > 0 and QMessageBox.question(
+                    self, "Plan backward", f"{st['headline']}.\n\nGive the open tasks target dates now?",
+                    QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                    QMessageBox.StandardButton.Yes) == QMessageBox.StandardButton.Yes:
+                self.plan_backward_dialog()
+
+    def remove_deadline(self):
+        project = self.window.current_project()
+        if project and project.get("deadline"):
+            self.window.set_project_deadline(project["id"], "")
+
+    def plan_backward_dialog(self):
+        project = self.window.current_project()
+        if not project:
+            return
+        try:
+            plan = self.window.deadline_plan(project["id"])
+        except ValueError as e:
+            QMessageBox.information(self, "Plan backward", str(e))
+            return
+        if not plan["changes"]:
+            QMessageBox.information(self, "Plan backward", plan["summary"] + "\n\nEvery open task already has a date.")
+            return
+        listing = "\n".join(f"• {c['due'][:10]}  {c['title']}" for c in plan["changes"][:14])
+        more = len(plan["changes"]) - 14
+        kept = sum(1 for t in self.visible_tasks() if not t.get("done") and t.get("due"))
+        box = QMessageBox(self)
+        box.setWindowTitle("Plan backward")
+        box.setText(plan["summary"])
+        box.setInformativeText(listing + (f"\n…and {more} more" if more > 0 else "")
+                               + (f"\n\n{kept} task(s) that already have a date keep it." if kept else ""))
+        go = box.addButton(f"Set {len(plan['changes'])} target dates", QMessageBox.ButtonRole.AcceptRole)
+        box.addButton(QMessageBox.StandardButton.Cancel)
+        box.setDefaultButton(go)
+        box.exec()
+        if box.clickedButton() is go:
+            self.window.apply_deadline_plan(project["id"])
 
     def _new_group_dialog(self):
         if not self.window.current_project():
@@ -402,6 +484,19 @@ class ProjectsPage(QWidget):
         estimate = sum(t.get("minutes") or 0 for t in tasks if not t.get("done"))
         actual = sum(t.get("actual_minutes") or 0 for t in tasks)
         self.stats.setText(f"{done}/{len(tasks)} done  ·  {estimate} min estimated remaining  ·  {actual} min actual")
+        st = rs.deadline_status(self.window.data, project) if project else None
+        self.deadline_lbl.setText(deadline_html(st))
+        self.deadline_lbl.setVisible(bool(st))
+        self.plan_back_action.setEnabled(bool(st and st["days_left"] > 0 and st["open"]))
+        self.remove_deadline_action.setEnabled(bool(st))
+        self.deadline_button.setEnabled(project is not None)
+        if project:
+            papers = project.get("papers", [])
+            unread = sum(1 for p in papers if p.get("status") != "read")
+            self.tabs.setTabText(1, f"Reading list ({unread})" if unread else "Reading list")
+            self.tabs.setTabText(2, f"Run log ({len(project.get('runs', []))})" if project.get("runs") else "Run log")
+        self.reading.refresh()
+        self.runs.refresh()
         expanded = {
             self.task_list.topLevelItem(i).data(0, Qt.ItemDataRole.UserRole):
                 self.task_list.topLevelItem(i).isExpanded()
