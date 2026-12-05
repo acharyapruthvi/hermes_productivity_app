@@ -1,0 +1,2131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Hermes">
+<title>Hermes</title>
+<link rel="icon" href="/icon.png">
+<link rel="apple-touch-icon" href="/icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<style>
+:root {
+  --window:#F5F5F7; --sidebar:#EAEAEE; --card:#FFFFFF; --elevated:#FFFFFF;
+  --text:#1D1D1F; --sub:#6E6E73; --ter:#AEAEB2; --sep:rgba(0,0,0,.08); --fill:rgba(118,118,128,.12);
+  --fill2:rgba(118,118,128,.20); --grid:rgba(0,0,0,.07);
+  --accent:#007AFF; --accent2:#0A6CDB; --accentSoft:rgba(0,122,255,.12);
+  --red:#FF3B30; --green:#34C759; --orange:#FF9500; --yellow:#FFCC00; --purple:#AF52DE; --pink:#FF2D55;
+  --teal:#30B0C7; --gray:#8E8E93; --themBubble:#E9E9EB; --shadow:rgba(0,0,0,.13);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --window:#1C1C1E; --sidebar:#252527; --card:#2C2C2E; --elevated:#3A3A3C;
+    --text:#F5F5F7; --sub:#98989D; --ter:#636366; --sep:rgba(255,255,255,.09); --fill:rgba(118,118,128,.24);
+    --fill2:rgba(118,118,128,.34); --grid:rgba(255,255,255,.08);
+    --accent:#0A84FF; --accent2:#409CFF; --accentSoft:rgba(10,132,255,.20);
+    --red:#FF453A; --green:#30D158; --orange:#FF9F0A; --yellow:#FFD60A; --purple:#BF5AF2; --pink:#FF375F;
+    --teal:#40C8E0; --gray:#98989D; --themBubble:#3A3A3C; --shadow:rgba(0,0,0,.27);
+  }
+}
+* { box-sizing:border-box; }
+html, body { height:100%; }
+body { margin:0; background:var(--window); color:var(--text); display:flex;
+  font:13px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "Helvetica Neue", sans-serif;
+  -webkit-font-smoothing:antialiased; }
+button, input, textarea { font:inherit; color:inherit; }
+button { cursor:pointer; }
+.hidden { display:none !important; }
+
+/* sidebar */
+.side { width:224px; flex:none; background:var(--sidebar); border-right:1px solid var(--sep);
+  display:flex; flex-direction:column; padding:22px 12px 16px; }
+.brand { font-size:15px; font-weight:700; padding:0 10px 12px; }
+.nav button { display:flex; align-items:center; gap:10px; width:100%; border:0; background:transparent;
+  padding:7px 10px; border-radius:7px; font-weight:500; text-align:left; margin-bottom:2px; }
+.nav button:hover { background:var(--fill); }
+.nav button.on { background:var(--accent); color:white; }
+.nav svg { width:18px; height:18px; flex:none; stroke:var(--accent); }
+.nav button.on svg { stroke:white; }
+.nav .count { margin-left:auto; font-size:12px; color:var(--sub); }
+.nav button.on .count { color:rgba(255,255,255,.85); }
+.side .grow { flex:1; }
+.status { color:var(--sub); font-size:12px; padding:0 10px; display:flex; align-items:center; gap:8px; min-height:22px; }
+.status button { margin-left:auto; border:0; background:transparent; color:var(--red); font-weight:500; }
+.hline { height:1px; background:var(--sep); margin:8px 0; }
+.weather { padding:4px 10px; }
+.weather .city { font-weight:600; }
+.weather .row { display:flex; align-items:center; justify-content:space-between; }
+.weather .temp { font-size:34px; font-weight:300; }
+.weather .icon { font-size:28px; }
+.cap { color:var(--sub); font-size:12px; }
+.conn { display:flex; align-items:center; gap:7px; padding:8px 10px 0; font-size:12px; color:var(--sub); }
+.conn .dot { width:8px; height:8px; border-radius:50%; background:var(--green); }
+.conn.off .dot { background:var(--red); }
+
+/* pages */
+main { flex:1; overflow:auto; }
+.page { padding:26px 32px 28px; min-height:100%; display:flex; flex-direction:column; gap:18px; }
+.head { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
+.bell { flex:none; border:0; border-radius:16px; padding:6px 14px; font-weight:600; background:var(--accentSoft); color:var(--accent); margin-top:6px; }
+.bell.on { background:var(--fill); color:var(--sub); }
+.bell.warn { background:var(--fill); color:var(--sub); font-weight:500; }
+.large { font-size:30px; font-weight:700; letter-spacing:-.5px; margin:0; }
+.subtitle { color:var(--sub); font-size:15px; }
+.title2 { font-size:20px; font-weight:700; margin:0; }
+.headline { font-size:15px; font-weight:600; }
+.card { background:var(--card); border:1px solid var(--sep); border-radius:14px; padding:18px 20px; }
+.cols { display:grid; grid-template-columns: minmax(0,1fr) 360px; gap:18px; flex:1; min-height:0; }
+.btn { border:0; background:var(--fill); border-radius:8px; padding:6px 14px; font-weight:500; }
+.btn:hover { background:var(--fill2); }
+.btn.primary { background:var(--accent); color:white; font-weight:600; }
+.btn.primary:hover { background:var(--accent2); }
+.btn:disabled { opacity:.5; cursor:default; }
+.btn.plain { background:transparent; color:var(--accent); padding:4px 6px; }
+.btn.danger { background:transparent; color:var(--red); }
+.btn.icon { background:transparent; padding:4px 8px; font-size:18px; line-height:1; }
+.btn.icon:hover { background:var(--fill); }
+.seg { display:inline-flex; background:var(--fill); border-radius:8px; padding:2px; gap:2px; }
+.seg button { border:1px solid transparent; background:transparent; border-radius:6px; padding:4px 14px; font-weight:500; }
+.seg button.on { background:var(--elevated); border-color:var(--sep); box-shadow:0 1px 2px rgba(0,0,0,.06); }
+input.field, textarea.field { width:100%; background:var(--fill); border:1px solid transparent; border-radius:8px;
+  padding:8px 10px; outline:none; }
+input.field:focus, textarea.field:focus { border-color:var(--accent); }
+
+/* switch */
+.switch { display:inline-flex; align-items:center; gap:10px; cursor:pointer; user-select:none; }
+.switch input { display:none; }
+.switch .track { width:40px; height:24px; border-radius:12px; background:var(--fill2); position:relative; transition:background .16s; flex:none; }
+.switch .track::after { content:""; position:absolute; top:2px; left:2px; width:20px; height:20px; border-radius:50%;
+  background:white; box-shadow:0 1px 2px rgba(0,0,0,.2); transition:transform .16s; }
+.switch input:checked + .track { background:var(--green); }
+.switch input:checked + .track::after { transform:translateX(16px); }
+
+/* tasks */
+.tasks { display:flex; flex-direction:column; min-height:0; }
+.tasks .top { display:flex; align-items:baseline; gap:4px 10px; flex-wrap:wrap; }
+.tasks .top .btn.plain { white-space:nowrap; }
+.tasks .top .grow { flex:1; }
+.newtask { display:flex; align-items:center; gap:12px; padding:8px 14px 8px; border-bottom:1px solid var(--sep); margin-top:6px; }
+.newtask .plus { color:var(--accent); font-size:20px; width:20px; text-align:center; }
+.newtask input { flex:1; border:0; background:transparent; outline:none; font-size:14px; padding:6px 0; }
+ul.list { list-style:none; margin:0; padding:0; overflow:auto; flex:1; }
+.task { display:flex; align-items:center; gap:14px; padding:0 8px 0 14px; min-height:46px; border-radius:9px; position:relative; }
+.task:hover { background:rgba(118,118,128,.07); }
+.task .check { width:20px; height:20px; border-radius:50%; border:1.6px solid var(--ter); background:transparent; flex:none; padding:0;
+  display:grid; place-items:center; }
+.task .check.done { background:var(--accent); border-color:var(--accent); }
+.task .check.done::after { content:""; width:9px; height:5px; border:2px solid white; border-top:0; border-right:0;
+  transform:translateY(-1px) rotate(-45deg); }
+.task .body { flex:1; min-width:0; padding:12px 0; border-bottom:1px solid var(--grid); align-self:stretch;
+  display:flex; flex-direction:column; justify-content:center; }
+.task .t { font-size:14px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.task.done .t { color:var(--ter); }
+.task .pending { color:var(--accent); font-size:12px; }
+.task .pill { background:var(--fill); color:var(--sub); font-size:12px; border-radius:10px; padding:2px 8px; flex:none; }
+.task .more { opacity:0; border:0; background:transparent; color:var(--accent); font-size:18px; padding:0 4px; }
+.task:hover .more, .task .more:focus { opacity:1; }
+@media (hover: none) { .task .more { opacity:1; } }
+.task input.rename { font-size:14px; border:0; outline:none; background:var(--fill); border-radius:6px; padding:3px 6px; }
+.empty { color:var(--sub); text-align:center; padding:50px 10px; }
+.tasks .foot { padding-top:10px; }
+
+/* focus */
+.focus { display:flex; flex-direction:column; gap:10px; }
+.focus .top { display:flex; align-items:center; justify-content:space-between; }
+.chiprow { display:flex; align-items:center; justify-content:space-between; font-size:12px; font-weight:600; color:var(--sub); }
+.chip { display:flex; align-items:center; gap:6px; }
+.chip i { width:8px; height:8px; border-radius:50%; display:inline-block; }
+.mood { display:flex; align-items:center; gap:6px; color:var(--pink); }
+.mood .bar { width:46px; height:6px; border-radius:3px; background:var(--fill); overflow:hidden; }
+.mood .bar b { display:block; height:100%; background:var(--pink); border-radius:3px; }
+canvas#pixel { width:100%; height:220px; display:block; cursor:default; touch-action:manipulation;
+  -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; }
+.speech { background:var(--fill); border-radius:12px; padding:9px 12px; text-align:center; min-height:40px; }
+.timer { font-size:54px; font-weight:300; text-align:center; font-variant-numeric:tabular-nums; line-height:1.1; }
+.progress { height:6px; border-radius:3px; background:var(--fill); overflow:hidden; }
+.progress b { display:block; height:100%; border-radius:3px; background:var(--accent); transition:width .4s linear; }
+.center { text-align:center; }
+.bigbtns { display:grid; grid-template-columns:1fr 2fr; gap:10px; }
+.bigbtns .btn { height:44px; border-radius:22px; font-size:14px; font-weight:600; }
+.question { border:1px solid var(--accent); background:var(--accentSoft); border-radius:12px; padding:12px; display:flex; flex-direction:column; gap:8px; }
+
+/* calendar */
+.agenda { display:flex; flex-direction:column; gap:22px; }
+.day h3 { margin:0 0 8px; font-size:15px; font-weight:600; display:flex; gap:8px; align-items:center; }
+.day h3 .num { color:var(--sub); font-weight:500; }
+.day.today h3 { color:var(--red); }
+.ev { display:flex; gap:12px; align-items:stretch; padding:8px 10px; border-radius:8px; margin-bottom:6px; }
+.ev .bar { width:4px; border-radius:2px; flex:none; }
+.ev .when { width:118px; flex:none; color:var(--sub); font-variant-numeric:tabular-nums; }
+.ev .what { font-weight:600; }
+.legend { display:flex; gap:14px; flex-wrap:wrap; color:var(--sub); font-size:12px; }
+
+/* chat */
+.modelpick { display:flex; align-items:center; gap:8px; color:var(--sub); font-size:12px; font-weight:500; }
+.modelpick select { max-width:min(320px, 60vw); background:var(--fill); color:var(--text); border:1px solid transparent;
+  border-radius:8px; padding:6px 10px; font:inherit; font-size:13px; outline:none; }
+.modelpick select:focus { border-color:var(--accent); }
+.weather { cursor:pointer; border-radius:8px; }
+.weather:hover { background:var(--fill); }
+.chatcard { flex:1; display:flex; flex-direction:column; min-height:0; padding:10px 14px 14px; }
+.msgs { flex:1; overflow:auto; display:flex; flex-direction:column; gap:6px; padding:8px 4px; }
+.msgs .spacer { flex:1; }
+.bubble { max-width:72%; padding:8px 13px; border-radius:17px; font-size:14px; white-space:pre-wrap; word-wrap:break-word; }
+.me { align-self:flex-end; background:var(--accent); color:white; }
+.them { align-self:flex-start; background:var(--themBubble); }
+.who { color:var(--sub); font-size:12px; margin:6px 0 -2px 4px; }
+.composer { display:flex; align-items:center; gap:6px; border:1px solid var(--sep); border-radius:20px; padding:3px 5px 3px 14px; background:var(--card); }
+.composer input { flex:1; border:0; outline:none; background:transparent; font-size:14px; padding:7px 0; }
+.send { width:30px; height:30px; border-radius:50%; border:0; background:var(--accent); color:white; font-size:16px; font-weight:700; }
+
+/* review */
+.tiles { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:12px; }
+.tile { background:var(--fill); border-radius:10px; padding:14px 16px; }
+.tile .v { font-size:24px; font-weight:700; }
+.chart { position:relative; }
+.chart svg { width:100%; height:180px; display:block; overflow:visible; }
+.tip { position:absolute; pointer-events:none; background:var(--elevated); border:1px solid var(--sep); border-radius:8px;
+  padding:6px 9px; font-size:12px; white-space:nowrap; box-shadow:0 4px 14px var(--shadow); transform:translate(-50%, -100%); }
+.rcols { display:grid; grid-template-columns:1fr 1fr; gap:18px; align-items:start; }
+.stack { display:flex; flex-direction:column; gap:18px; }
+.bl { list-style:none; padding:0; margin:4px 0 10px; }
+.bl li { margin:3px 0; display:flex; gap:10px; }
+.usage .row { display:grid; grid-template-columns:130px 1fr 64px; align-items:center; gap:8px; height:28px; }
+.usage .track { height:6px; border-radius:3px; background:var(--fill); overflow:hidden; }
+.usage .track b { display:block; height:100%; background:var(--accent); border-radius:3px; }
+.usage .val { text-align:right; color:var(--sub); }
+h4 { margin:12px 0 4px; font-size:15px; }
+
+/* popover + toast */
+.pop { position:fixed; z-index:20; background:var(--elevated); border:1px solid var(--sep); border-radius:10px; padding:5px;
+  box-shadow:0 8px 30px var(--shadow); min-width:190px; }
+.pop button { display:block; width:100%; text-align:left; border:0; background:transparent; padding:6px 12px; border-radius:6px; }
+.pop button:hover { background:var(--accent); color:white; }
+.pop button.danger { color:var(--red); }
+.pop button.danger:hover { color:white; background:var(--red); }
+.pop hr { border:0; height:1px; background:var(--sep); margin:4px 8px; }
+#toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%) translateY(20px); opacity:0; pointer-events:none;
+  background:rgba(29,29,31,.92); color:white; border-radius:17px; padding:8px 18px; font-weight:500; transition:.25s; z-index:30; }
+#toast.show { opacity:1; transform:translateX(-50%); }
+#toast button { margin-left:12px; padding:4px 10px; border-radius:10px; background:rgba(255,255,255,.16); color:white; font-weight:600; }
+
+/* banner (working on a group / check-in / replan) */
+.banner { background:var(--accentSoft); border-radius:12px; padding:9px 10px 9px 14px; margin-top:8px;
+  display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.banner .txt { flex:1; min-width:160px; font-weight:600; }
+.banner .txt .cap { font-weight:500; }
+.banner ul { margin:4px 0 0; padding-left:18px; font-weight:500; }
+.task .grp { color:var(--sub); font-size:12px; }
+.task .due { color:var(--orange); font-size:12px; }
+.task.ingroup .t { font-weight:600; }
+
+/* projects */
+.pcols { display:grid; grid-template-columns:240px minmax(0,1fr); gap:18px; align-items:start; }
+.plist { display:flex; flex-direction:column; gap:2px; padding:8px; }
+.plist button { text-align:left; border:0; background:transparent; border-radius:8px; padding:8px 10px; font-weight:500;
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.plist button:hover { background:var(--fill); }
+.plist button.on { background:var(--accentSoft); font-weight:600; }
+.plist .cap { padding:6px 10px; }
+.pdesc { color:var(--sub); margin:4px 0 2px; white-space:pre-wrap; }
+.pactions { display:flex; gap:8px; flex-wrap:wrap; margin:12px 0 6px; }
+.group { margin-top:14px; }
+.ghead { display:flex; align-items:center; gap:8px; padding:6px 4px; border-bottom:1px solid var(--sep); cursor:pointer; user-select:none; }
+.ghead .tw { width:14px; color:var(--sub); transition:transform .15s; display:inline-block; }
+.group.closed .ghead .tw { transform:rotate(-90deg); }
+.group.closed .gbody { display:none; }
+.ghead .gt { font-weight:700; }
+.ghead .gs { color:var(--sub); font-size:12px; flex:1; }
+.badge { background:var(--orange); color:white; font-size:11px; font-weight:700; border-radius:9px; padding:1px 7px; }
+.hint { color:var(--orange); font-size:12px; }
+.gadd { display:flex; align-items:center; gap:10px; padding:4px 14px; }
+.gadd .plus { color:var(--accent); font-size:18px; width:20px; text-align:center; }
+.gadd input { flex:1; border:0; background:transparent; outline:none; font-size:13px; padding:7px 0; }
+.picker .pop button { white-space:normal; }
+
+/* small dialog */
+.modal-back { position:fixed; inset:0; background:rgba(0,0,0,.35); z-index:40; display:grid; place-items:center; padding:16px; }
+.modal { background:var(--elevated); border:1px solid var(--sep); border-radius:16px; padding:20px; width:min(440px, 100%);
+  box-shadow:0 20px 60px var(--shadow); display:flex; flex-direction:column; gap:10px; max-height:90vh; overflow:auto; }
+.modal h3 { margin:0 0 4px; font-size:17px; }
+.modal label { display:flex; flex-direction:column; gap:4px; font-size:12px; color:var(--sub); font-weight:500; }
+.modal label.inline { flex-direction:row; align-items:center; gap:8px; font-size:13px; color:var(--text, inherit); }
+.modal .cleared { display:flex; flex-direction:column; gap:6px; max-height:50vh; overflow:auto; }
+.modal select { background:var(--fill); color:var(--text); border:1px solid transparent; border-radius:8px; padding:8px 10px; font:inherit; }
+.modal .row2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.modal .btns { display:flex; justify-content:flex-end; gap:8px; margin-top:6px; }
+/* theme picker */
+.themebtn { border:0; background:transparent; color:var(--accent); font-weight:600; text-align:left; padding:6px 10px; border-radius:8px; }
+.themebtn:hover { background:var(--fill); }
+.orbpick { padding:2px 10px 6px; }
+.orbpick .lbl { font-size:12px; color:var(--secondary, inherit); opacity:.8; }
+.orbpick .swatches { display:flex; flex-wrap:wrap; gap:6px; margin-top:4px; }
+.orbpick .swatches button { width:20px; height:20px; border-radius:50%; border:2px solid transparent; padding:0; cursor:pointer;
+  box-shadow:0 0 0 1px rgba(0,0,0,.15) inset; }
+.orbpick .swatches button[aria-checked="true"] { border-color:var(--accent); box-shadow:0 0 0 2px var(--bg, #fff) inset; }
+.orbpick .swatches.pets button { width:32px; height:32px; border-radius:9px; background:var(--fill); box-shadow:none; }
+.orbpick .swatches.pets canvas { width:28px; height:28px; display:block; margin:0 auto; pointer-events:none; }
+.orbpick.off .swatches { opacity:.4; pointer-events:none; }
+.sw { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:8px; vertical-align:-1px; }
+/* ramble -> project */
+.modal.ramble { width:min(620px, 100%); }
+.ramble textarea.field { min-height:180px; resize:vertical; }
+.ramble .recrow { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+.ramble .meter { width:110px; height:8px; border-radius:4px; background:var(--fill); overflow:hidden; }
+.ramble .meter b { display:block; height:100%; width:0; background:var(--accent); transition:width .08s; }
+.ramble .rec.on { background:var(--red); color:white; }
+.ramble .busy { display:flex; align-items:center; gap:8px; color:var(--sub); font-size:12px; }
+.spin { width:14px; height:14px; border-radius:50%; border:2px solid var(--fill2); border-top-color:var(--accent); animation:spin .8s linear infinite; }
+@keyframes spin { to { transform:rotate(360deg); } }
+.ramble .pg { margin-top:6px; }
+.ramble .pg > label { flex-direction:row; align-items:center; gap:8px; color:var(--text); font-size:13px; font-weight:700; }
+.ramble .pt { display:grid; grid-template-columns:auto minmax(0,1fr) 74px 92px; gap:8px; align-items:center; padding:3px 0 3px 22px; }
+.ramble .pt input[type=text], .ramble .pt input[type=number] { padding:5px 8px; }
+.ramble .pt select { padding:5px 6px; }
+.ramble .pt .rmark { grid-column:2 / -1; font-size:11px; font-weight:600; margin-top:-2px; }
+.ramble .rmark.add { color:var(--green, #34C759); }
+.ramble .rmark.chg { color:var(--accent); }
+.ramble .rmark.del { color:var(--secondary, #8E8E93); }
+.ramble .pt.removed input[type=text] { text-decoration:line-through; opacity:.6; }
+.ramble .pt.removed input[type=number], .ramble .pt.removed select { opacity:.6; }
+.ramble .rsummary { font-weight:600; font-size:13px; color:var(--accent); }
+.ramble .qs { background:var(--accentSoft); border-radius:10px; padding:8px 12px; }
+.ramble .qs ul { margin:4px 0 0; padding-left:18px; }
+.ramble .err { color:var(--red); font-size:12px; }
+@media (max-width: 820px) {
+  .pcols { grid-template-columns:minmax(0,1fr); }
+  .plist { flex-direction:row; overflow-x:auto; }
+  .plist button { flex:none; }
+}
+
+/* narrow screens: tab bar */
+@media (max-width: 820px) {
+  body { flex-direction:column-reverse; }
+  .side { width:auto; flex-direction:row; padding:6px 8px calc(6px + env(safe-area-inset-bottom)); border-right:0; border-top:1px solid var(--sep); }
+  .brand, .side .grow, .status, .hline, .weather, .conn { display:none; }
+  .nav { display:flex; width:100%; justify-content:space-around; }
+  .nav button { flex-direction:column; gap:2px; font-size:11px; width:auto; padding:4px 10px; }
+  .nav button.on { background:transparent; color:var(--accent); }
+  .nav button.on svg { stroke:var(--accent); }
+  .nav .count { display:none; }
+  .page { padding:18px 16px; }
+  .cols, .rcols { grid-template-columns:minmax(0,1fr); }
+  .tiles { grid-template-columns:1fr 1fr; }
+}
+/* ------------------------------------------------------------------ refined glass look */
+:root {
+  --indigo:#5856D6; --glass:rgba(255,255,255,.62); --glass-side:rgba(246,246,250,.55);
+  --glass-edge:rgba(255,255,255,.75); --glass-shadow:0 10px 40px rgba(20,20,60,.08), 0 1px 2px rgba(0,0,0,.04);
+  --grad:linear-gradient(135deg, var(--accent), var(--indigo));
+  --ambient-1:rgba(10,132,255,.16); --ambient-2:rgba(191,90,242,.13); --ambient-3:rgba(48,201,168,.12);
+}
+@media (prefers-color-scheme: dark) {
+  :root { --indigo:#5E5CE6; --glass:rgba(44,44,48,.58); --glass-side:rgba(30,30,34,.55);
+    --glass-edge:rgba(255,255,255,.08); --glass-shadow:0 10px 40px rgba(0,0,0,.35);
+    --ambient-1:rgba(10,132,255,.20); --ambient-2:rgba(191,90,242,.16); --ambient-3:rgba(48,201,168,.12); }
+}
+body { background:
+  radial-gradient(60vmax 50vmax at 12% 8%, var(--ambient-1), transparent 60%),
+  radial-gradient(55vmax 45vmax at 92% 18%, var(--ambient-2), transparent 60%),
+  radial-gradient(60vmax 50vmax at 60% 105%, var(--ambient-3), transparent 60%),
+  var(--window);
+  background-attachment:fixed; }
+.side { background:var(--glass-side); -webkit-backdrop-filter:blur(30px) saturate(180%); backdrop-filter:blur(30px) saturate(180%);
+  border-right:1px solid var(--sep); }
+.brand { font-size:17px; font-weight:800; letter-spacing:-.3px; }
+.nav button { border-radius:9px; }
+.nav button.on { background:var(--accentSoft); color:var(--text); font-weight:600; }
+.nav button.on svg { stroke:var(--accent); }
+.nav button.on .count { color:var(--accent); }
+.card { background:var(--glass); -webkit-backdrop-filter:blur(24px) saturate(170%); backdrop-filter:blur(24px) saturate(170%);
+  border:1px solid var(--glass-edge); border-radius:20px; box-shadow:var(--glass-shadow); }
+.large { font-size:32px; font-weight:800; letter-spacing:-.9px; }
+.title2 { letter-spacing:-.3px; }
+.subtitle { font-weight:500; }
+.btn { border-radius:10px; }
+.btn.primary, .send { background:var(--grad); }
+.btn.primary:hover { background:var(--grad); filter:brightness(1.08); }
+.bigbtns .btn { border-radius:22px; }
+.me { background:var(--grad); }
+.seg { border-radius:10px; }
+.seg button.on { font-weight:600; }
+.tile { border-radius:14px; }
+.speech { background:transparent; color:var(--sub); font-weight:500; min-height:24px; padding:4px 8px; }
+canvas#pixel { height:250px; }
+.timer { font-size:60px; font-weight:200; letter-spacing:-1px; }
+.chip i { width:7px; height:7px; }
+.pop { border-radius:12px; -webkit-backdrop-filter:blur(20px); backdrop-filter:blur(20px); }
+#toast { border-radius:18px; font-weight:600; -webkit-backdrop-filter:blur(20px); backdrop-filter:blur(20px); }
+.composer { border-radius:21px; }
+@media (max-width: 820px) {
+  .side { border-top:1px solid var(--sep); border-right:0; }
+  .nav button.on { background:transparent; color:var(--accent); }
+}
+</style>
+<style id="themeVars"></style>
+</head>
+<body>
+<aside class="side">
+  <div class="brand">Hermes</div>
+  <nav class="nav" id="nav">
+    <button data-page="today"><svg viewBox="0 0 18 18" fill="none" stroke-width="1.6" stroke-linecap="round"><circle cx="9" cy="9" r="3.6"/><path d="M9 1.4v2.2M9 14.4v2.2M1.4 9h2.2M14.4 9h2.2M3.6 3.6l1.6 1.6M12.8 12.8l1.6 1.6M3.6 14.4l1.6-1.6M12.8 5.2l1.6-1.6"/></svg>Today<span class="count" id="countToday"></span></button>
+    <button data-page="projects"><svg viewBox="0 0 18 18" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2.3 5.2a1.6 1.6 0 0 1 1.6-1.6h3.2l1.6 1.8h5.4a1.6 1.6 0 0 1 1.6 1.6v6.4a1.6 1.6 0 0 1-1.6 1.6H3.9a1.6 1.6 0 0 1-1.6-1.6z"/></svg>Projects</button>
+    <button data-page="calendar"><svg viewBox="0 0 18 18" fill="none" stroke-width="1.6" stroke-linecap="round"><rect x="2.5" y="3.6" width="13" height="11.9" rx="3"/><path d="M2.5 7.2h13M6.1 1.8v3.2M11.9 1.8v3.2"/></svg>Calendar</button>
+    <button data-page="chat"><svg viewBox="0 0 18 18" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2.2" y="2.9" width="13.6" height="10" rx="5"/><path d="M5.4 12.9l-1.1 3.3 4-3.3"/></svg>Hermes Chat</button>
+    <button data-page="review"><svg viewBox="0 0 18 18" fill="none" stroke-width="1.6" stroke-linecap="round"><path d="M4.3 15.1v-5.4M9 15.1V6.1M13.7 15.1V2.5"/></svg>Daily Review<span class="count" id="countReview"></span></button>
+  </nav>
+  <div class="grow"></div>
+  <div class="status" id="hermesStatus"></div>
+  <div class="hline"></div>
+  <div class="weather" id="weather"></div>
+  <button class="themebtn" id="themeBtn" title="Colour theme and light/dark">Theme</button>
+  <div class="orbpick" id="petPick" role="radiogroup" aria-label="Pet"><span class="lbl">Pet</span><div class="swatches pets" id="petSwatches"></div></div>
+  <div class="orbpick" id="orbPick" role="radiogroup" aria-label="Orb colour"><span class="lbl">Orb colour</span><div class="swatches" id="orbSwatches"></div></div>
+  <div class="conn" id="conn"><span class="dot"></span><span id="connText">Connecting…</span></div>
+</aside>
+
+<main id="main">
+  <!-- Today -->
+  <section class="page" id="page-today">
+    <div class="head"><div><h1 class="large" id="greeting">Hello</h1><div class="subtitle" id="dateLine"></div></div>
+      <button class="bell hidden" id="bell"></button></div>
+    <div class="cols">
+      <div class="card tasks">
+        <div class="top">
+          <h2 class="title2">Tasks</h2><span class="cap" id="progress"></span><span class="grow"></span>
+          <button class="btn plain" id="groupBtn" title="Pick a project group and work through it task by task">Work on group</button>
+          <button class="btn plain" id="clearBtn" title="Set today's tasks aside to work on something else (nothing is deleted)">Clear</button>
+          <button class="btn plain" id="planBtn">✦ Plan my day</button>
+          <button class="btn icon" id="tasksMore" title="More">⋯</button>
+        </div>
+        <div id="banners"></div>
+        <div class="newtask"><span class="plus">+</span><input id="newTask" placeholder="New task" maxlength="120" autocomplete="off"></div>
+        <ul class="list" id="taskList"></ul>
+        <div class="empty hidden" id="emptyTasks">No tasks yet.<br>Type one above, or let Hermes plan your day.</div>
+        <div class="foot"><label class="switch"><input type="checkbox" id="autoSplit"><span class="track"></span>Let Hermes split big tasks into steps</label></div>
+      </div>
+
+      <div class="card focus">
+        <div class="top"><h2 class="title2">Focus</h2>
+          <div class="seg" id="modeSeg"><button data-mode="work">Focus</button><button data-mode="break">Break</button></div></div>
+        <div class="chiprow"><span class="chip"><i id="chipDot"></i><span id="chipLabel">Ready</span></span></div>
+        <canvas id="pixel" aria-label="Focus companion"></canvas>
+        <div class="speech" id="speech"></div>
+        <div class="question hidden" id="question">
+          <b>Session complete 🎉</b><span class="cap">What did you get done? Hermes will update your list.</span>
+          <textarea class="field" id="answer" rows="2"></textarea>
+          <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" id="skipAnswer">Skip</button><button class="btn primary" id="sendAnswer">Send</button></div>
+        </div>
+        <div class="timer" id="timer">25:00</div>
+        <div class="progress hidden"><b id="timerBar" style="width:0"></b></div>
+        <div class="cap center" id="modeLabel"></div>
+        <div class="cap center" id="focusLabel"></div>
+        <div class="bigbtns"><button class="btn" id="resetBtn">Reset</button><button class="btn primary" id="startBtn">Start</button></div>
+        <div class="hline"></div>
+        <label class="switch"><input type="checkbox" id="watch"><span class="track"></span>Nudge me if I drift off-task (on the PC)</label>
+        <div class="cap" id="hermesSays"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Projects -->
+  <section class="page hidden" id="page-projects">
+    <div class="head"><div><h1 class="large">Projects</h1><div class="subtitle">Research projects, sorted into groups</div></div>
+      <div style="display:flex;gap:8px;margin-top:6px"><button class="btn" id="rambleBtn" title="Talk or type about a project; Hermes turns it into groups and tasks">🎙 Ramble</button>
+        <button class="btn primary" id="newProject">New project</button></div></div>
+    <div class="pcols">
+      <div class="card plist" id="plist"></div>
+      <div class="card" id="pdetail"></div>
+    </div>
+  </section>
+
+  <!-- Calendar -->
+  <section class="page hidden" id="page-calendar">
+    <div class="head"><div><h1 class="large">Calendar</h1><div class="subtitle" id="calRange"></div></div>
+      <div style="display:flex;gap:6px"><button class="btn icon" id="calPrev">‹</button><button class="btn" id="calToday">Today</button><button class="btn icon" id="calNext">›</button></div></div>
+    <div class="card"><div class="agenda" id="agenda"><div class="cap">Loading…</div></div></div>
+    <div class="legend" id="legend"></div>
+  </section>
+
+  <!-- Chat -->
+  <section class="page hidden" id="page-chat">
+    <div class="head"><h1 class="large">Hermes</h1>
+      <label class="modelpick" title="Which model Hermes thinks with">Model
+        <select id="modelSel"></select></label></div>
+    <div class="card chatcard">
+      <div class="msgs" id="msgs"></div>
+      <form class="composer" id="composer"><input id="chatInput" placeholder="Message Hermes" autocomplete="off"><button class="send" title="Send">↑</button></form>
+    </div>
+  </section>
+
+  <!-- Review -->
+  <section class="page hidden" id="page-review">
+    <div class="head"><div><h1 class="large">Daily Review</h1><div class="subtitle" id="revDate"></div></div>
+      <div style="display:flex;gap:6px"><button class="btn icon" id="revPrev">‹</button><button class="btn" id="revToday">Today</button><button class="btn icon" id="revNext">›</button></div></div>
+    <div class="tiles" id="tiles"></div>
+    <div class="card"><h2 class="title2" style="font-size:17px">Focus this week</h2><div class="chart" id="chart"></div></div>
+    <div class="rcols">
+      <div class="stack">
+        <div class="card" id="revTasks"></div>
+        <div class="card"><h2 class="title2" style="font-size:17px">Where your time went</h2><div class="usage" id="usage"></div></div>
+      </div>
+      <div class="card" id="reflect">
+        <h2 class="title2" style="font-size:17px">Reflection</h2>
+        <p class="cap" style="font-size:13px">How did today feel?</p>
+        <div class="seg" id="moodSeg" style="display:flex"></div>
+        <input class="field" id="note" placeholder="One line about today (optional)" maxlength="300" style="margin-top:10px">
+        <button class="btn primary" id="writeBtn" style="width:100%;height:36px;margin-top:10px">Write my review with Hermes</button>
+        <div class="cap" id="revStatus" style="margin-top:6px"></div>
+        <div id="revResult"></div>
+      </div>
+    </div>
+  </section>
+</main>
+<div id="toast"></div>
+
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const fmtMin = m => { m = Math.round(m || 0); return m >= 60 ? (m % 60 ? `${Math.floor(m/60)}h ${String(m%60).padStart(2,"0")}m` : `${m/60}h`) : `${m}m`; };
+const fmtClock = s => `${String(Math.floor(s/60)).padStart(2,"0")}:${String(Math.floor(s%60)).padStart(2,"0")}`;
+const DOT = {idle:"--green", focus:"--indigo", paused:"--orange", break:"--teal", celebrate:"--yellow", alert:"--red", media:"--purple", sleepy:"--gray"};
+
+let S = null, gotAt = 0, page = "today", lastToast = null, renamingId = null;
+let chatCount = -1, chatTyping = null, reviewDay = null, calStart = null;
+
+// ---------------------------------------------------------------- API
+async function req(path, opts = {}) {
+  const r = await fetch(path, { credentials: "same-origin", ...opts });
+  if (r.status === 401) { location.href = "/login"; throw new Error("signin"); }
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.error || `HTTP ${r.status}`);
+  return data;
+}
+async function act(body) {
+  try {
+    const st = await req("/api/action", { method: "POST", headers: { "Content-Type": "application/json", "X-Hermes": "1" },
+                                          body: JSON.stringify(body) });
+    apply(st);
+    return st;
+  } catch (e) { if (e.message !== "signin") toast("Couldn't do that: " + e.message); }
+}
+async function poll() {
+  try { apply(await req("/api/state")); setConn(true); }
+  catch (e) { if (e.message !== "signin") setConn(false); }
+}
+function setConn(ok) {
+  $("#conn").classList.toggle("off", !ok);
+  $("#connText").textContent = ok ? "Connected to your PC" : "Can't reach your PC";
+}
+function toast(text, action = null) {
+  const t = $("#toast"); t.textContent = text; t.classList.add("show");
+  t.style.pointerEvents = action ? "auto" : "none";
+  if (action) {
+    const b = document.createElement("button"); b.type = "button"; b.textContent = action.label;
+    b.onclick = async () => {
+      const st = await act({ type: action.type });
+      if (st) { projKey = null; renderProjects(); toast(action.done || "Done"); }
+    };
+    t.appendChild(b);
+  }
+  clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), action ? 15000 : 4500);
+}
+
+// ---------------------------------------------------------------- render state
+function apply(st) {
+  const first = !S;
+  S = st; gotAt = performance.now();
+  $("#greeting").textContent = st.greeting;
+  $("#dateLine").textContent = st.date;
+  const open = st.tasks.filter(t => !t.done && !t.off_today && !(st.aside || []).includes(t.id)).length;
+  $("#countToday").textContent = open || "";
+  $("#countReview").textContent = st.review_due ? "●" : "";
+  applyTheme(st.theme);
+  renderTasks();
+  renderFocus();
+  renderProjects();
+  rambleRender();
+  // sidebar
+  const h = st.hermes;
+  $("#hermesStatus").innerHTML = h.busy || h.waiting ? `${esc(h.status || "Hermes is waiting…")}<button id="stopBtn">Stop</button>` : "";
+  const sb = $("#stopBtn"); if (sb) sb.onclick = () => act({ type: "stop_hermes" });
+  const w = st.weather;
+  $("#weather").innerHTML = `<div class="city">${esc(w.city)}</div><div class="row"><span class="temp">${esc(w.temp)}</span><span class="icon">${esc(w.icon)}</span></div>
+    <div class="cap">${esc(w.desc)}</div><div class="cap">${esc(w.extra)}</div>`;
+  $("#planBtn").disabled = h.busy;
+  renderModels(st);
+  // toast mirror
+  if (lastToast === null) lastToast = st.toast[0];
+  else if (st.toast[0] > lastToast) { lastToast = st.toast[0]; toast(st.toast[1]); }
+  if (first) lastToast = st.toast[0];
+  // chat
+  if (page === "chat" && (st.chat_count !== chatCount || st.typing !== chatTyping)) loadChat();
+  if (page === "review" && (first || st._reviewKey !== reviewKey(st))) loadReview();
+  st._reviewKey = reviewKey(st);
+}
+const reviewKey = st => JSON.stringify([st.tasks.map(t => t.done), st.sessions, st.hermes.busy]);
+
+function renderTasks() {
+  if (renamingId) return;
+  const ul = $("#taskList"), st = S;
+  const aside = new Set(st.aside || []);
+  const shown = st.tasks.filter(t => !aside.has(t.id) && !t.off_today);  // Clear Today (for now / for good)
+  const nAside = st.tasks.filter(t => aside.has(t.id) && !t.off_today).length, nCleared = st.tasks.filter(t => t.off_today).length;
+  const done = shown.filter(t => t.done).length, n = shown.length;
+  const sess = `${st.sessions} focus session${st.sessions === 1 ? "" : "s"}`;
+  $("#progress").textContent = n ? `${done} of ${n} done · ${sess}` : sess;
+  $("#emptyTasks").classList.toggle("hidden", n > 0);
+  $("#emptyTasks").innerHTML = nAside ? `A clean slate. ${nAside} task${nAside === 1 ? "" : "s"} set aside.<br>Type what you're working on above.`
+    : nCleared ? `Today is clear. ${nCleared} task${nCleared === 1 ? "" : "s"} in Clear → Cleared tasks.<br>Type what you're working on above.`
+    : "No tasks yet.<br>Type one above, or let Hermes plan your day.";
+  $("#clearBtn").textContent = nAside ? "Bring back" : "Clear";
+  ul.classList.toggle("hidden", n === 0);
+  // same order as the desktop: while working on a group, its tasks come first
+  const byId = Object.fromEntries(shown.map(t => [t.id, t]));
+  const ordered = (st.order || []).map(i => byId[i]).filter(Boolean);
+  for (const t of shown) if (!ordered.includes(t)) ordered.push(t);
+  const ag = st.active_group;
+  ul.innerHTML = ordered.map(t => {
+    const inGroup = ag && !t.done && t.project_id === ag.project_id && (t.group_id || "") === ag.group_id;
+    const where = taskWhere(t);
+    return `
+    <li class="task ${t.done ? "done" : ""} ${inGroup ? "ingroup" : ""}" data-id="${esc(t.id)}">
+      <button class="check ${t.done ? "done" : ""}" aria-label="${t.done ? "Mark not done" : "Complete"}"></button>
+      <div class="body"><div class="t">${esc(t.title)}</div>${t.pending ? '<div class="pending">Hermes is breaking this into steps…</div>' : ""}
+        ${where || t.due ? `<div>${where ? `<span class="grp">${esc(where)}</span>` : ""}${t.due ? `<span class="due">${where ? " · " : ""}due ${esc(fmtDue(t.due))}</span>` : ""}</div>` : ""}</div>
+      ${t.minutes ? `<span class="pill">${t.minutes} min</span>` : ""}
+      <button class="more" title="More">⋯</button>
+    </li>`; }).join("");
+  $("#autoSplit").checked = st.auto_split;
+  renderBanners();
+}
+function findProject(id) { return (S.projects || []).find(p => p.id === id); }
+function findGroup(p, id) { return ((p || {}).groups || []).find(g => g.id === id); }
+function taskWhere(t) {
+  const p = findProject(t.project_id); if (!p) return "";
+  const g = findGroup(p, t.group_id);
+  return g ? `${p.title} → ${g.title}` : p.title;
+}
+function fmtDue(s) {
+  const d = new Date(s); if (isNaN(d)) return s;
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const day = Math.round((new Date(d).setHours(0, 0, 0, 0) - today) / 864e5);
+  const time = d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  return (day === 0 ? "today" : day === 1 ? "tomorrow" : day === -1 ? "yesterday"
+          : d.toLocaleDateString([], { month: "short", day: "numeric" })) + " " + time;
+}
+function renderBanners() {
+  const st = S, box = $("#banners"); let html = "";
+  if (st.replan) {
+    html += `<div class="banner"><div class="txt">${esc(st.replan.note || "Hermes has a plan for the rest of today.")}
+      <ul>${st.replan.defer.map(d => `<li>Move to tomorrow 9:00: ${esc(d.title)}</li>`).join("")}</ul>
+      <span class="cap">Keep today: ${st.replan.keep} task(s)</span></div>
+      <button class="btn primary" data-replan="1">Move them</button><button class="btn" data-replan="0">Keep everything</button></div>`;
+  }
+  const b = st.banner;
+  if (b && b.kind === "offer") {
+    html += `<div class="banner"><div class="txt">${esc(b.text)}</div>${b.actions.map((a, i) =>
+      `<button class="btn ${a.primary ? "primary" : ""}" data-offer="${i}">${esc(a.label)}</button>`).join("")}</div>`;
+  } else if (b && b.kind === "group") {
+    html += `<div class="banner"><div class="txt">${esc(b.text)} <span class="cap">· ${b.left} left · ${b.minutes} min</span></div>
+      <button class="btn" data-exit="1">Exit</button></div>`;
+  } else if (b && b.kind === "aside") {
+    html += `<div class="banner"><div class="txt">${esc(b.text)}</div><button class="btn" data-bringback="1">Bring back</button></div>`;
+  }
+  if (box.innerHTML !== html) box.innerHTML = html;
+}
+$("#banners").addEventListener("click", e => {
+  const o = e.target.closest("[data-offer]"), x = e.target.closest("[data-exit]"), r = e.target.closest("[data-replan]");
+  if (o) act({ type: "offer", index: +o.dataset.offer });
+  if (x) act({ type: "exit_group" });
+  if (e.target.closest("[data-bringback]")) act({ type: "bring_back_today" });
+  if (r) act({ type: "replan_confirm", accept: r.dataset.replan === "1" });
+});
+function groupPicker(anchor) {
+  const items = (S.group_summaries || []).map(s => [
+    `${s.project} → ${s.title}  (${s.open} open · ${s.minutes} min)${s.due_soon ? "  · due soon" : ""}`,
+    () => act({ type: "start_group", project_id: s.project_id, group_id: s.group_id })]);
+  if (!items.length) items.push(["No project groups with open tasks yet — add some on Projects", () => show("projects")]);
+  if (S.active_group) items.push(null, ["Exit group", () => act({ type: "exit_group" })]);
+  items.push(null, ["Replan rest of day", () => act({ type: "replan" })]);
+  menu(anchor, items);
+}
+$("#groupBtn").onclick = e => groupPicker(e.currentTarget);
+$("#clearBtn").onclick = e => {
+  const aside = new Set(S.aside || []);
+  if (S.tasks.some(t => aside.has(t.id) && !t.off_today)) return act({ type: "bring_back_today" });
+  const n = S.tasks.filter(t => t.off_today).length;
+  menu(e.currentTarget, [
+    ["Set aside for now (comes back tomorrow)", () => act({ type: "clear_today" })],
+    ["Clear Today (move tasks off until you put them back)", async () => {
+      const k = S.tasks.filter(t => !t.off_today).length;
+      if (await act({ type: "move_off_today" }))
+        toast(`Cleared ${k} task${k === 1 ? "" : "s"} off Today`, { label: "Undo", type: "undo_move_off_today", done: "Your Today list is back" });
+    }],
+    null,
+    [`Cleared tasks… (${n})`, () => clearedDialog()],
+  ]);
+};
+function clearedDialog() {
+  const tasks = S.tasks.filter(t => t.off_today).sort((a, b) => !!a.done - !!b.done);
+  const back = modal(`<h3>Cleared tasks</h3>
+    <div class="cap">${tasks.length ? "Tick the tasks to put back on Today." : "Nothing has been cleared off Today."}</div>
+    <div class="cleared">${tasks.map(t => `<label class="inline"><input type="checkbox" data-cleared="${esc(t.id)}">
+      ${t.done ? "✓ " : ""}${esc(t.title)} <span class="cap">— ${esc(taskWhere(t) || "No project")}</span></label>`).join("")}</div>`,
+    async back => {
+      const ids = [...back.querySelectorAll("[data-cleared]:checked")].map(c => c.dataset.cleared);
+      if (!ids.length) return;
+      const st = await act({ type: "put_back_today", ids });
+      if (!st) return false;
+      toast(`Put ${ids.length} task${ids.length === 1 ? "" : "s"} back on Today`);
+    });
+  back.querySelector(".btns .primary").textContent = "Put back on Today";
+}
+$("#taskList").addEventListener("click", e => {
+  const li = e.target.closest(".task"); if (!li) return;
+  const id = li.dataset.id;
+  if (e.target.closest(".check")) {
+    const t = S.tasks.find(x => x.id === id); if (t) { t.done = !t.done; renderTasks(); }
+    act({ type: "toggle_task", id });
+  } else if (e.target.closest(".more")) {
+    menu(e.target.closest(".more"), [
+      ["Details…", () => taskDetails(id)],
+      ["Rename…", () => rename(li, id)],
+      ["Break down with Hermes", () => act({ type: "breakdown", id })],
+      null,
+      ["Delete", () => act({ type: "delete_task", id }), true],
+    ]);
+  }
+});
+$("#taskList").addEventListener("dblclick", e => { const li = e.target.closest(".task"); if (li && !e.target.closest("button")) rename(li, li.dataset.id); });
+$("#taskList").addEventListener("contextmenu", e => {
+  const li = e.target.closest(".task"); if (!li) return; e.preventDefault();
+  const id = li.dataset.id;
+  menu({ getBoundingClientRect: () => ({ left: e.clientX, right: e.clientX, bottom: e.clientY, top: e.clientY }) }, [
+    ["Details…", () => taskDetails(id)], ["Rename…", () => rename(li, id)],
+    ["Break down with Hermes", () => act({ type: "breakdown", id })], null,
+    ["Delete", () => act({ type: "delete_task", id }), true]]);
+});
+function rename(li, id) {
+  const t = S.tasks.find(x => x.id === id); if (!t) return;
+  renamingId = id;
+  const box = li.querySelector(".t");
+  box.innerHTML = `<input class="rename" maxlength="120" value="${esc(t.title)}">`;
+  const inp = box.querySelector("input"); inp.focus(); inp.select();
+  const finish = save => { if (!renamingId) return; renamingId = null;
+    if (save && inp.value.trim() && inp.value.trim() !== t.title) act({ type: "rename_task", id, title: inp.value.trim() }); else renderTasks(); };
+  inp.onkeydown = e => { if (e.key === "Enter") finish(true); if (e.key === "Escape") finish(false); };
+  inp.onblur = () => finish(true);
+}
+$("#newTask").addEventListener("keydown", e => {
+  if (e.key !== "Enter" || !e.target.value.trim()) return;
+  const title = e.target.value.trim(); e.target.value = "";
+  act({ type: "add_task", title });
+});
+$("#planBtn").onclick = () => act({ type: "plan_day" });
+$("#tasksMore").onclick = e => menu(e.currentTarget, [["Clear completed", () => act({ type: "clear_done" })]]);
+$("#autoSplit").onchange = e => act({ type: "auto_split", on: e.target.checked });
+$("#watch").onchange = e => act({ type: "watch", on: e.target.checked });
+
+function menu(anchor, items) {
+  closeMenu();
+  const m = document.createElement("div"); m.className = "pop"; m.id = "pop";
+  for (const it of items) {
+    if (!it) { m.appendChild(document.createElement("hr")); continue; }
+    const b = document.createElement("button"); b.textContent = it[0]; if (it[2]) b.className = "danger";
+    if (it[3]) { b.disabled = true; b.title = it[3]; }  // greyed out, with the reason as a tooltip
+    b.onclick = () => { closeMenu(); it[1](); }; m.appendChild(b);
+  }
+  document.body.appendChild(m);
+  const r = anchor.getBoundingClientRect();
+  m.style.left = Math.min(r.left, innerWidth - m.offsetWidth - 8) + "px";
+  m.style.top = Math.min(r.bottom + 4, innerHeight - m.offsetHeight - 8) + "px";
+  setTimeout(() => document.addEventListener("click", closeMenu, { once: true }), 0);
+}
+function closeMenu() { const m = $("#pop"); if (m) m.remove(); }
+
+// ---------------------------------------------------------------- focus + timer
+function remaining() {
+  if (!S) return 0;
+  const t = S.timer;
+  return t.running ? Math.max(0, t.remaining - (performance.now() - gotAt) / 1000) : t.remaining;
+}
+let lastMode = null;
+function renderFocus() {
+  const st = S, t = st.timer, p = st.pet;
+  document.querySelectorAll("#modeSeg button").forEach(b => b.classList.toggle("on", b.dataset.mode === t.mode));
+  $("#startBtn").textContent = t.running ? "Pause" : (t.remaining < t.total ? "Resume" : "Start");
+  $("#modeLabel").textContent = t.mode === "work" ? `${Math.round(t.total/60)}-minute focus session` : `${Math.round(t.total/60)}-minute break`;
+  $("#focusLabel").textContent = st.focus_label;
+  $("#hermesSays").textContent = st.hermes_says;
+  $("#watch").checked = st.watch;
+  $("#chipLabel").textContent = p.label + (p.thinking && p.state !== "sleepy" ? " · Hermes is thinking" : "");
+  $("#chipDot").style.background = css(DOT[p.state] || "--green");
+  if (!pixel.reaction) $("#speech").textContent = p.message;
+  $("#question").classList.toggle("hidden", !st.session_question);
+  pixel.sync(p);
+  renderOrbSwatches(p.color);
+  renderPetPicker(p.character || "orb");
+  if (lastMode !== null && lastMode !== t.mode) chime(lastMode);
+  lastMode = t.mode;
+}
+let orbSwKey = null;
+function renderOrbSwatches(current) {
+  const box = document.getElementById("orbSwatches"); if (!box || !S || !S.pet) return;
+  const colors = S.pet.colors || {}, k = current + "|" + Object.keys(colors).join(",");
+  if (k === orbSwKey) return; orbSwKey = k;
+  box.innerHTML = Object.entries(colors).map(([n, c]) =>
+    `<button type="button" role="radio" data-orb-color="${esc(n)}" title="${esc(n)}" aria-label="${esc(n)}"
+      aria-checked="${n === current}" style="background:radial-gradient(circle at 35% 35%, ${c[0]}, ${c[1]} 60%, ${c[2]})"></button>`).join("");
+}
+let petSwKey = null;
+function renderPetPicker(current) {
+  const box = document.getElementById("petSwatches"); if (!box || !S || !S.pet || !S.pet.characters) return;
+  const pick = document.getElementById("orbPick"), pet = current !== "orb";
+  pick.classList.toggle("off", pet);  // the colour is the orb's; the pets keep their own colours
+  pick.title = pet ? "Colour is for the Orb. Each pet has its own colours." : "";
+  const k = current + "|" + isDark() + "|" + S.pet.color + "|" + !!S.pet.specs;
+  if (k === petSwKey) return; petSwKey = k;
+  box.innerHTML = S.pet.characters.map(([key, label]) =>
+    `<button type="button" role="radio" data-pet="${esc(key)}" title="${esc(label)}" aria-label="${esc(label)}"
+      aria-checked="${key === current}"><canvas></canvas></button>`).join("");
+  box.querySelectorAll("[data-pet]").forEach(b => drawPetThumb(b.querySelector("canvas"), b.dataset.pet));
+}
+document.getElementById("petSwatches").addEventListener("click", e => {
+  const b = e.target.closest("[data-pet]"); if (b) pixel.selectCharacter(b.dataset.pet);
+});
+document.getElementById("orbSwatches").addEventListener("click", e => {
+  const b = e.target.closest("[data-orb-color]"); if (b) pixel.selectColor(b.dataset.orbColor);
+});
+function tickTimer() {
+  if (!S) return;
+  const r = remaining();
+  $("#timer").textContent = fmtClock(Math.ceil(r));
+  const bar = $("#timerBar");
+  bar.style.width = (100 * (1 - r / S.timer.total)) + "%";
+  bar.style.background = css(S.timer.mode === "work" ? "--accent" : "--teal");
+}
+$("#startBtn").onclick = () => act({ type: "timer", op: S.timer.running ? "pause" : "start" });
+$("#resetBtn").onclick = () => act({ type: "timer", op: "reset" });
+document.querySelectorAll("#modeSeg button").forEach(b => b.onclick = () => act({ type: "timer", op: b.dataset.mode }));
+$("#sendAnswer").onclick = () => { const v = $("#answer").value.trim(); $("#answer").value = ""; act({ type: "session_answer", text: v }); };
+$("#skipAnswer").onclick = () => act({ type: "session_answer", text: "" });
+function chime(finished) {
+  try {
+    const ac = new (window.AudioContext || window.webkitAudioContext)();
+    const notes = finished === "work" ? [660, 880, 1175] : [1175, 880, 660];
+    notes.forEach((f, i) => { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = f;
+      o.connect(g); g.connect(ac.destination); const t0 = ac.currentTime + i * 0.2;
+      g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.25, t0 + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + (i === 2 ? 0.45 : 0.18)); o.start(t0); o.stop(t0 + 0.5); });
+  } catch (e) {}
+}
+
+// ---------------------------------------------------------------- the orb (same look as the desktop)
+function hex(c) { c = c.replace("#", ""); return [0, 2, 4].map(i => parseInt(c.substr(i, 2), 16)); }
+function mix(a, b, k) { const A = hex(a), B = hex(b); k = Math.max(0, Math.min(1, k));
+  return "#" + A.map((v, i) => Math.round(v + (B[i] - v) * k).toString(16).padStart(2, "0")).join(""); }
+function rgba(c, a) { const [r, g, b] = hex(c.startsWith("#") ? c : "#000000"); return `rgba(${r},${g},${b},${Math.max(0, Math.min(1, a))})`; }
+
+const ORB_STATE_COLORS = {
+  focus: ["#9C9AFF", "#5E5CE6", "#0A84FF"], paused: ["#FFD98A", "#E0902A", "#8A6A40"],
+  break: ["#8CF0E0", "#30C9A8", "#4AA8E8"], celebrate: ["#FFF0A0", "#FFB800", "#FF5E6E"],
+  alert: ["#FFA08A", "#FF453A", "#FF9F0A"], media: ["#F0A8FF", "#BF5AF2", "#FF375F"],
+  sleepy: ["#A8A8B4", "#6E6E7A", "#4A4A58"],
+};
+// breath period, breath amount, swirl speed, glow
+const ORB_MOTION = { idle: [4.6, .032, .30, .55], focus: [2.8, .02, .55, .70], paused: [6, .012, .08, .30],
+  break: [6.5, .045, .18, .50], celebrate: [1.3, .05, 1.4, 1], alert: [.9, .04, .9, .9], media: [.5, 0, .65, .8],
+  sleepy: [8, .018, .05, .15] };
+
+function paintOrb(ctx, cx, cy, R, [c1, c2, c3], t, { glow = .55, lean = { x: 0, y: 0 }, sx = 1, sy = 1, dark = true } = {}) {
+  ctx.save();
+  let g = ctx.createRadialGradient(cx, cy, 0, cx, cy, R * 2.1);
+  g.addColorStop(0, rgba(c2, .7 * glow)); g.addColorStop(.45, rgba(c2, .38 * glow));
+  g.addColorStop(.72, rgba(c3, .12 * glow)); g.addColorStop(1, rgba(c3, 0));
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, R * 2.1, 0, 7); ctx.fill();
+  const rx = R * sx, ry = R * sy;
+  ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, 7); ctx.save(); ctx.clip();
+  g = ctx.createRadialGradient(cx, cy - ry * .15, 0, cx, cy - ry * .15, R * 1.15);
+  g.addColorStop(0, mix(c2, c1, .2)); g.addColorStop(.6, mix(c2, c3, .3)); g.addColorStop(1, mix(c3, "#000000", .45));
+  ctx.fillStyle = g; ctx.fillRect(cx - R * 2, cy - R * 2, R * 4, R * 4);
+  [[c1, .85, .42, 1], [c3, .95, .5, -.7], [mix(c1, c2, .5), .7, .3, 1.6]].forEach(([col, rad, dist, speed], i) => {
+    const a = t * speed + i * 2.1, wob = 1 + .18 * Math.sin(t * .9 + i * 1.7);
+    const px = cx + Math.cos(a) * R * dist * wob + lean.x, py = cy + Math.sin(a) * R * dist * .8 * wob + lean.y;
+    const lg = ctx.createRadialGradient(px, py, 0, px, py, R * rad);
+    lg.addColorStop(0, rgba(col, .95)); lg.addColorStop(.45, rgba(col, .45)); lg.addColorStop(1, rgba(col, 0));
+    ctx.fillStyle = lg; ctx.beginPath(); ctx.arc(px, py, R * rad, 0, 7); ctx.fill();
+  });
+  g = ctx.createRadialGradient(cx - rx * .35, cy - ry * .45, 0, cx - rx * .35, cy - ry * .45, R * 1.7);
+  g.addColorStop(0, "rgba(255,255,255,.18)"); g.addColorStop(.5, "rgba(255,255,255,0)"); g.addColorStop(1, `rgba(0,0,0,${dark ? .35 : .24})`);
+  ctx.fillStyle = g; ctx.fillRect(cx - R * 2, cy - R * 2, R * 4, R * 4);
+  const hx = cx - rx * .28, hy = cy - ry * .55;
+  ctx.save(); ctx.translate(hx, hy); ctx.scale(1, .62);
+  g = ctx.createRadialGradient(0, 0, 0, 0, 0, R * .55);
+  g.addColorStop(0, "rgba(255,255,255,.31)"); g.addColorStop(1, "rgba(255,255,255,0)");
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, R * .55, 0, 7); ctx.fill(); ctx.restore();
+  ctx.save(); ctx.translate(cx, cy + ry * 1.05); ctx.scale(1, .55);
+  g = ctx.createRadialGradient(0, 0, 0, 0, 0, R * .9);
+  g.addColorStop(0, rgba(c1, .35)); g.addColorStop(1, rgba(c1, 0));
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, R * .9, 0, 7); ctx.fill(); ctx.restore();
+  ctx.restore();
+  ctx.strokeStyle = "rgba(255,255,255,.22)"; ctx.lineWidth = Math.max(1, R * .012);
+  ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, 7); ctx.stroke();
+  ctx.restore();
+}
+
+// ---------------------------------------------------------------- the pets (same drawing as pet_characters.py)
+// Every number comes from S.pet.specs (pet_characters.PET_SPECS), so the desktop and the page can't drift.
+function easeTo(mem, key, target, dt, rate = 3) {
+  let v = key in mem ? mem[key] : target; v += (target - v) * (1 - Math.exp(-dt * rate)); mem[key] = v; return v;
+}
+function tinted(s, c, amount) { return s.cols ? mix(c, s.cols[1], amount * s.tintK) : c; }
+function pen(ctx, col, w) { ctx.strokeStyle = col; ctx.lineWidth = Math.max(1, w); ctx.lineCap = "round"; ctx.lineJoin = "round"; }
+function poly(ctx, pts) { ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath(); }
+function rrect(ctx, x, y, w, h, r) { ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w, Math.max(0, h), Math.max(0, Math.min(r, w / 2, h / 2))); else ctx.rect(x, y, w, h); }
+const PET_PAINT = {
+  dust(ctx, cx, cy, R, s, sp) {
+    const u = R / 40, spin = easeTo(s.mem, "speed", (sp.spin[s.state] ?? 1) * s.ms, s.dt, 2);
+    const ph = s.mem.phase = (s.mem.phase || 0) + s.dt * spin;
+    ctx.save(); ctx.translate(cx, cy); ctx.scale(s.sx, s.sy);
+    const n = s.reduced ? 0 : sp.particles;  // no drifting dust when motion is reduced
+    for (let i = 0; i < n; i++) {
+      const age = (ph * .18 + i / n) % 1, side = i % 2 ? -1 : 1, r = (1 + 1.2 * (1 - age)) * u;
+      ctx.fillStyle = rgba(tinted(s, sp.colors[2], sp.line), (1 - age) * .7);
+      ctx.beginPath(); ctx.arc(side * (14 + age * 34) * u + Math.sin(ph + i) * 3 * u, (-16 + i * 6 - age * 18) * u, r, 0, 7); ctx.fill();
+    }
+    const k = s.tintK * sp.line, outline = rgba(mix("#000000", s.cols[1], k), .12 + .83 * k);
+    let eye = { x: 0, y: 0 };
+    sp.rx.forEach((rx, i) => {
+      const ry = sp.ry[i], y = sp.y[i], x = Math.sin(ph + i * .7) * sp.sway[i] * u, c = tinted(s, sp.colors[i], sp.tint);
+      ctx.beginPath(); ctx.ellipse(x, y * u, rx * u, ry * u, 0, 0, 7); ctx.fillStyle = c; ctx.fill();
+      ctx.strokeStyle = outline; ctx.lineWidth = Math.max(1, (.8 + .7 * s.tintK) * u); ctx.stroke();
+      const a = ph * 2.2 + i * 1.3;  // a lighter streak running round the ellipse: reads as spinning
+      ctx.fillStyle = rgba(mix(mix(c, "#FFFFFF", .35), s.cols[0], .8 * s.tintK), .18 + .32 * Math.max(0, Math.sin(a)) + .2 * s.tintK);
+      ctx.beginPath(); ctx.ellipse(x + Math.cos(a) * rx * u * .62, (y - ry * .15) * u, rx * u * .22, ry * u * .42, 0, 0, 7); ctx.fill();
+      if (i === 1) eye = { x, y: y * u };
+    });
+    ctx.restore();
+    return [{ x: cx + eye.x * s.sx, y: cy + eye.y * s.sy, r: R * sp.eye_r, color: sp.eye }, { x: cx - R, y: cy - 36 * u, w: 2 * R, h: 62 * u }];
+  },
+  frost(ctx, cx, cy, R, s, sp) {
+    const melt = easeTo(s.mem, "melt", s.state === "break" || s.state === "media" ? 1 : 0, s.dt, 2);
+    const shimmer = easeTo(s.mem, "shimmer", s.state === "focus" ? 1 : 0, s.dt, 2);
+    const r = R * sp.size * (1 - (1 - sp.melt_scale) * melt), lw = Math.max(1.5, R * .045);
+    const fill = tinted(s, sp.fill, sp.tint), line = tinted(s, sp.outline, sp.tint * 2);
+    const hexa = (rr, x0 = 0, y0 = 0) => [0, 1, 2, 3, 4, 5].map(k => [x0 + rr * Math.cos((-90 + 60 * k) * Math.PI / 180), y0 + rr * Math.sin((-90 + 60 * k) * Math.PI / 180)]);
+    const n = Math.min(sp.crystals_max, s.c.sessions | 0);  // one small crystal per finished focus session today
+    for (let i = 0; i < n; i++) {
+      const a = i * 2 * Math.PI / sp.crystals_max + s.t * .25 * s.ms - Math.PI / 2, o = R * sp.crystal_orbit;
+      poly(ctx, hexa(R * sp.crystal_size, cx + Math.cos(a) * o, cy + Math.sin(a) * o * .72 + Math.sin(s.t * 1.3 + i) * R * .04));
+      ctx.fillStyle = mix(fill, "#FFFFFF", .3); ctx.fill(); pen(ctx, line, lw * .6); ctx.stroke();
+    }
+    ctx.save(); ctx.translate(cx, cy); ctx.scale(s.sx, s.sy * (1 + .04 * melt));
+    const pts = hexa(r);
+    for (const k of [2, 3, 4]) pts[k] = [pts[k][0] * (1 - .06 * melt), pts[k][1] + r * .1 * melt];  // melting: bottom droops
+    ctx.fillStyle = fill; pen(ctx, line, lw);
+    for (const k of [5, 0, 1]) {
+      const [vx, vy] = pts[k], d = Math.hypot(vx, vy) || 1, ux = vx / d, uy = vy / d, ox = -uy * r * .09, oy = ux * r * .09;
+      poly(ctx, [[vx + ox, vy + oy], [vx + ux * r * sp.spike, vy + uy * r * sp.spike], [vx - ox, vy - oy]]); ctx.fill(); ctx.stroke();
+    }
+    poly(ctx, pts); ctx.fill(); ctx.stroke();
+    poly(ctx, [pts[5], pts[0], pts[1], [0, -r * .12]]); ctx.fillStyle = rgba(tinted(s, sp.facet, sp.tint * .6), .9); ctx.fill();
+    if (shimmer > .02) {
+      ctx.save(); poly(ctx, pts); ctx.clip();
+      const sw = ((s.t * sp.shimmer_speed * s.ms) % 1) * 3.2 - 1.6, g = ctx.createLinearGradient((sw - .35) * r, -r, (sw + .35) * r, r);
+      g.addColorStop(0, "rgba(255,255,255,0)"); g.addColorStop(.5, `rgba(255,255,255,${.59 * shimmer})`); g.addColorStop(1, "rgba(255,255,255,0)");
+      ctx.fillStyle = g; ctx.fillRect(-r * 1.2, -r * 1.2, r * 2.4, r * 2.4); ctx.restore();
+    }
+    poly(ctx, pts); pen(ctx, line, lw); ctx.stroke();
+    if (melt > .05) {
+      const k = (s.t * .45 * s.ms) % 1;
+      ctx.fillStyle = rgba(line, melt * (1 - k) * .9);
+      ctx.beginPath(); ctx.ellipse(0, pts[3][1] + r * .05 + k * k * r * .45, r * .05, r * .07, 0, 0, 7); ctx.fill();
+    }
+    ctx.restore();
+    return [{ x: cx, y: cy + r * sp.eye_y * s.sy, r: R * sp.eye_r, color: sp.eye }, { x: cx - r, y: cy - r * 1.25, w: 2 * r, h: r * 2.3 }];
+  },
+  tardigrade(ctx, cx, cy, R, s, sp) {
+    const squash = easeTo(s.mem, "squash", s.c.overloaded ? 1 : 0, s.dt, 2.5), curl = easeTo(s.mem, "curl", s.state === "sleepy" ? 1 : 0, s.dt, 2);
+    const walk = easeTo(s.mem, "walk", s.running && ["focus", "break", "media"].includes(s.state) ? 1 : 0, s.dt, 3);
+    const ph = s.mem.wph = (s.mem.wph || 0) + s.dt * sp.walk_speed * walk * s.ms;
+    const wx = 1 + (sp.squash[0] - 1) * squash, wy = 1 + (sp.squash[1] - 1) * squash;
+    const rx = R * sp.rx * (1 - curl * (1 - sp.curl / sp.rx)) * wx, ry = R * sp.ry * (1 + curl * (sp.curl / sp.ry - 1)) * wy;
+    const line = tinted(s, sp.outline, sp.line), lw = Math.max(1.5, R * .04), oy = cy + R * .12 + (1 - wy) * R * .5;
+    ctx.save(); ctx.translate(cx, oy); ctx.scale(s.sx, s.sy);
+    const bob = Math.sin(ph * 2) * R * .02 * walk;
+    if (curl < .95) {
+      const lh = R * .3 * (1 - curl);
+      [-.62, -.22, .22, .62].forEach((fx, i) => {
+        const st = Math.sin(ph + i * Math.PI / 2) * walk;
+        rrect(ctx, fx * rx + st * R * .07 - R * .11, ry * .62 - Math.max(0, st) * R * .05, R * .22, lh, R * .1);
+        ctx.fillStyle = tinted(s, sp.legs, sp.tint); ctx.fill(); pen(ctx, line, lw * .8); ctx.stroke();
+      });
+    }
+    ctx.beginPath(); ctx.ellipse(0, bob, rx, ry, 0, 0, 7); ctx.fillStyle = tinted(s, sp.body, sp.tint); ctx.fill(); pen(ctx, line, lw); ctx.stroke();
+    pen(ctx, rgba(line, .35 * (1 - curl * .5)), lw * .8);
+    for (const fx of [-.42, .42]) { ctx.beginPath(); ctx.moveTo(fx * rx, bob - ry * .78); ctx.quadraticCurveTo(fx * rx * 1.12, bob, fx * rx, bob + ry * .78); ctx.stroke(); }
+    ctx.fillStyle = sp.eye; ctx.beginPath(); ctx.arc(0, bob + R * sp.mouth_y * wy, R * .035, 0, 7); ctx.fill();
+    ctx.restore();
+    return [{ x: cx, y: oy + (bob + R * sp.eye_y * wy) * s.sy, r: R * sp.eye_r * Math.min(1, .75 + .25 * wy), color: sp.eye },
+            { x: cx - rx, y: oy - ry, w: 2 * rx, h: 2 * ry + R * .3 }];
+  },
+  rover(ctx, cx, cy, R0, s, sp) {
+    const R = R0 * sp.scale, half = Math.max(0, s.W / 2 - R * .95), span = 2 * half, steps = s.c.tasks_done | 0;
+    const target = span > 1 ? ((steps * sp.step * R) % span) - half : 0;  // one step right per finished task
+    let x = "x" in s.mem ? s.mem.x : target; const prev = "steps" in s.mem ? s.mem.steps : steps;
+    if (steps > prev && target < x - 1) x = -half;  // drove past the right edge: back in from the left
+    const move = sp.speed * R * s.dt * s.ms, moving = Math.abs(target - x) > .5;
+    x = Math.abs(target - x) <= move ? target : x + Math.sign(target - x) * move;
+    s.mem.x = x; s.mem.steps = steps;
+    if (moving) s.mem.wa = (s.mem.wa || 0) + move / Math.max(1, R * sp.wheel_r);
+    const mast = easeTo(s.mem, "mast", s.state === "sleepy" ? 0 : 1, s.dt, 2.5), lw = Math.max(1.5, R * .035);
+    const bx = cx + x, by = cy + R * .48, bw = R * 1.3, bh = R * .42, hr = R * sp.head_r, top = -bh / 2;
+    const headY = top - R * .08 - R * sp.mast * mast - hr * (.55 + .45 * mast), wr = R * sp.wheel_r, a = s.mem.wa || 0;
+    ctx.save(); ctx.translate(bx, by); ctx.scale(s.sx, s.sy);
+    pen(ctx, tinted(s, sp.outline, sp.line), lw * 1.4); ctx.beginPath(); ctx.moveTo(0, top); ctx.lineTo(0, headY + hr * .5); ctx.stroke();
+    for (const fx of [-.45, 0, .45]) {
+      const wx = fx * R, wy = bh / 2 + wr * .35;
+      ctx.beginPath(); ctx.arc(wx, wy, wr, 0, 7); ctx.fillStyle = sp.wheel; ctx.fill(); pen(ctx, "#2E3036", lw); ctx.stroke();
+      pen(ctx, sp.hub, lw * .8);
+      for (let k = 0; k < 3; k++) { const aa = a + k * 2 * Math.PI / 3; ctx.beginPath(); ctx.moveTo(wx, wy); ctx.lineTo(wx + Math.cos(aa) * wr * .75, wy + Math.sin(aa) * wr * .75); ctx.stroke(); }
+    }
+    rrect(ctx, -bw / 2, -bh / 2, bw, bh, R * .1); ctx.fillStyle = tinted(s, sp.body, sp.tint); ctx.fill(); pen(ctx, tinted(s, sp.outline, sp.line), lw); ctx.stroke();
+    const px = -bw / 2 + R * .07, py = -bh / 2 + R * .06, pw = bw - R * .14, phh = bh * .38;
+    rrect(ctx, px, py, pw, phh, R * .03); ctx.fillStyle = tinted(s, sp.panel, sp.panel_tint); ctx.fill();
+    pen(ctx, rgba(sp.panel_line, .7), Math.max(1, lw * .5));
+    for (let k = 1; k < 5; k++) { const xx = px + pw * k / 5; ctx.beginPath(); ctx.moveTo(xx, py + 1); ctx.lineTo(xx, py + phh - 1); ctx.stroke(); }
+    ctx.beginPath(); ctx.ellipse(0, headY, hr, hr * .92, 0, 0, 7); ctx.fillStyle = tinted(s, sp.head, sp.tint); ctx.fill();
+    pen(ctx, tinted(s, sp.head_outline, sp.line), lw); ctx.stroke();
+    ctx.restore();
+    return [{ x: bx, y: by + headY * s.sy, r: hr * 1.7, color: sp.eye }, { x: bx - bw / 2, y: by + headY - hr, w: bw, h: -headY + hr + bh / 2 + wr * 1.4 }];
+  },
+  moth(ctx, cx, cy, R, s, sp) {
+    const [speed, depth] = sp.flap[s.state] || [2, .3];
+    const spd = easeTo(s.mem, "fs", speed * s.ms, s.dt, 2), dep = easeTo(s.mem, "fd", depth, s.dt, 2);
+    const ph = s.mem.fp = (s.mem.fp || 0) + s.dt * spd, flap = 1 - dep * (.5 + .5 * Math.sin(ph));
+    // the lamp glow grows with unbroken focus minutes and flickers when the off-task nudge fires
+    const grow = (s.state === "sleepy" ? 0 : Math.min(+s.c.focus_minutes || 0, sp.glow_cap_min)) / sp.glow_cap_min;
+    let ga = sp.glow_alpha * (.55 + .45 * grow); const since = s.t - s.c.nudge_t;
+    if (since >= 0 && since < 5) ga *= .35 + .35 * Math.abs(Math.sin(s.t * 23) * Math.sin(s.t * 7.3));
+    ctx.fillStyle = rgba(mix(sp.glow, s.cols[1], .5 * s.tintK), ga);
+    ctx.beginPath(); ctx.arc(cx, cy, R * (sp.glow_r[0] + (sp.glow_r[1] - sp.glow_r[0]) * grow), 0, 7); ctx.fill();
+    ctx.save(); ctx.translate(cx, cy); ctx.scale(s.sx, s.sy);
+    const wing = tinted(s, sp.wing, sp.tint), line = tinted(s, sp.wing_outline, sp.line), lw = Math.max(1.5, R * .035);
+    for (const side of [-1, 1]) for (const [ox, oy, rx, ry, rot, spot] of [[.5, -.12, .56, .4, 28, true], [.36, .36, .38, .28, -22, false]]) {
+      ctx.save(); ctx.translate(side * R * .08, 0); ctx.scale(flap, 1); ctx.translate(side * R * (ox - .08), R * oy); ctx.rotate(side * rot * Math.PI / 180);
+      ctx.beginPath(); ctx.ellipse(0, 0, R * rx, R * ry, 0, 0, 7); ctx.fillStyle = wing; ctx.fill(); pen(ctx, line, lw); ctx.stroke();
+      if (spot) { ctx.fillStyle = rgba(tinted(s, sp.spot, sp.line), .8); ctx.beginPath(); ctx.arc(side * R * .12, 0, R * .11, 0, 7); ctx.fill(); }
+      ctx.restore();
+    }
+    ctx.beginPath(); ctx.ellipse(0, R * .18, R * .13, R * .42, 0, 0, 7); ctx.fillStyle = sp.body; ctx.fill(); pen(ctx, mix(sp.body, "#000000", .25), lw * .8); ctx.stroke();
+    const hr = R * sp.head_r, hy = -R * .36;
+    pen(ctx, sp.body, lw);
+    for (const side of [-1, 1]) { ctx.beginPath(); ctx.moveTo(side * hr * .35, hy - hr * .8); ctx.quadraticCurveTo(side * hr * .5, hy - hr * 1.9, side * hr * 1.35, hy - hr * 2.05); ctx.stroke(); }
+    ctx.fillStyle = sp.body;
+    for (const side of [-1, 1]) { ctx.beginPath(); ctx.arc(side * hr * 1.35, hy - hr * 2.05, R * .04, 0, 7); ctx.fill(); }
+    ctx.beginPath(); ctx.arc(0, hy, hr, 0, 7); ctx.fillStyle = tinted(s, sp.head, sp.tint * .5); ctx.fill(); pen(ctx, line, lw); ctx.stroke();
+    ctx.restore();
+    return [{ x: cx, y: cy + hy * s.sy, r: R * sp.eye_r, color: sp.eye }, { x: cx - R * 1.05, y: cy - R, w: R * 2.1, h: R * 1.75 }];
+  },
+  sky(ctx, cx, cy, R, s, sp) {
+    const lit = Math.min(sp.lit_max, s.c.tasks_done | 0), unlit = Math.min(sp.unlit_max, s.c.open_tasks | 0), lw = Math.max(1.5, R * .04);
+    ctx.save(); ctx.translate(cx, cy); ctx.scale(s.sx, s.sy);
+    ctx.beginPath(); ctx.arc(0, 0, R, 0, 7); ctx.fillStyle = tinted(s, sp.fill, sp.tint); ctx.fill(); pen(ctx, tinted(s, sp.outline, sp.tint * 3), lw); ctx.stroke();
+    for (let k = 0; k < sp.dots; k++) {
+      const a = k * 2.399963, d = R * (.25 + .65 * ((k * .618) % 1));
+      ctx.fillStyle = rgba(sp.dot, .22 + .13 * Math.sin(s.t * 1.1 * s.ms + k * 1.7));
+      ctx.beginPath(); ctx.arc(Math.cos(a) * d, Math.sin(a) * d * .9, R * .018, 0, 7); ctx.fill();
+    }
+    const n = lit + unlit, pts = [];
+    for (let k = 0; k < n; k++) { const f = n > 1 ? k / (n - 1) : .5; pts.push([(-.68 + 1.36 * f) * R, (.3 + .2 * Math.sin(k * 1.9 + .6)) * R]); }
+    const tw = s.t - s.c.group_done_t;  // a twinkle runs along the chain when a whole group is done
+    if (lit > 1) { pen(ctx, rgba(sp.star, .75), lw * .7); ctx.beginPath(); pts.slice(0, lit).forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke(); }
+    if (unlit && lit) { ctx.save(); ctx.setLineDash([1, lw]); pen(ctx, rgba(sp.star, .22), lw * .5); ctx.beginPath(); ctx.moveTo(...pts[lit - 1]); ctx.lineTo(...pts[lit]); ctx.stroke(); ctx.restore(); }
+    pts.forEach(([x, y], k) => {
+      if (k < lit) {
+        const boost = tw >= 0 && tw < 3 ? Math.exp(-(((tw - k * .14) / .12) ** 2)) : 0, r = R * (.06 + .05 * boost);
+        ctx.fillStyle = rgba(sp.star, .25 + .4 * boost); ctx.beginPath(); ctx.arc(x, y, r * 2, 0, 7); ctx.fill();
+        ctx.fillStyle = sp.star;
+        poly(ctx, [[x, y - r * 1.5], [x + r * .45, y], [x, y + r * 1.5], [x - r * .45, y]]); ctx.fill();
+        poly(ctx, [[x - r * 1.5, y], [x, y + r * .45], [x + r * 1.5, y], [x, y - r * .45]]); ctx.fill();
+      } else {
+        ctx.beginPath(); ctx.arc(x, y, R * .035, 0, 7); ctx.fillStyle = rgba(sp.star, .08); ctx.fill();
+        pen(ctx, rgba(sp.star, .3), Math.max(1, lw * .45)); ctx.stroke();
+      }
+    });
+    ctx.restore();
+    return [{ x: cx, y: cy + R * sp.eye_y * s.sy, r: R * sp.eye_r, color: sp.eye, glow: rgba(sp.eye, .35) }, { x: cx - R, y: cy - R, w: 2 * R, h: 2 * R }];
+  },
+};
+// The face every character shares (pet_widget.draw_eyes): light eyes glow, dark eyes are solid.
+function paintEyes(ctx, eyes, kind, hk, blink = 1, look = null, sx = 1, sy = 1, jitter = 0) {
+  look = look || { x: 0, y: 0 };
+  const w = eyes.r * .13, h = eyes.r * .27, gap = eyes.r * .21, ey = eyes.y + look.y + jitter, col = eyes.color, glow = eyes.glow;
+  ctx.save();
+  for (const side of [-1, 1]) {
+    const ex = eyes.x + side * gap * sx + look.x;
+    if (kind === "closed" || kind === "content" || kind === "happy") {
+      const up = { closed: 0, content: .35, happy: -.55 }[kind];
+      ctx.lineCap = "round";
+      for (const [stroke, lw] of glow ? [[glow, w * .9], [col, w * .45]] : [[col, w * .6]]) {
+        ctx.strokeStyle = stroke; ctx.lineWidth = lw;
+        ctx.beginPath(); ctx.moveTo(ex - w * .9, ey); ctx.quadraticCurveTo(ex, ey + h * up, ex + w * .9, ey); ctx.stroke();
+      }
+      continue;
+    }
+    let eh = kind === "squint" ? h * hk : h * hk * blink * sy;
+    eh = Math.max(w * .35, eh);
+    const x = ex - w / 2, y = ey - eh / 2, g = w * .35;
+    if (glow) { ctx.fillStyle = glow; rrect(ctx, x - g, y - g, w + 2 * g, eh + 2 * g, w * .85); ctx.fill(); }
+    ctx.save();
+    if (kind === "lidded") { ctx.beginPath(); ctx.rect(x - 2, y + eh * .28, w + 4, eh); ctx.clip(); }
+    ctx.fillStyle = col; rrect(ctx, x, y, w, eh, Math.min(w / 2, eh / 2)); ctx.fill();
+    ctx.restore();
+  }
+  ctx.restore();
+}
+function eyeShape(st, late) {
+  if (st === "sleepy") return ["closed", 0];
+  if (st === "break" || st === "media") return ["content", 0];
+  if (st === "celebrate") return ["happy", 0];
+  if (st === "alert") return ["open", 1.25];
+  if (st === "focus") return ["lidded", .9];
+  if (st === "paused") return ["open", .8];
+  if (late) return ["lidded", .7];
+  return ["open", 1];
+}
+// A still picture for the picker (same painter as the live pet).
+function drawPetThumb(cv, key) {
+  const specs = S && S.pet && S.pet.specs, dpr = devicePixelRatio || 1, W = cv.clientWidth || 28, ctx = cv.getContext("2d");
+  cv.width = Math.round(W * dpr); cv.height = Math.round(W * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, W);
+  if (key === "orb" || !specs || !specs[key]) {
+    const cols = (S && S.pet.colors[S.pet.color]) || ["#64D2FF", "#0A84FF", "#5E5CE6"], R = W * .3;
+    paintOrb(ctx, W / 2, W / 2, R, cols, 1.2, { glow: .55, dark: isDark() });
+    return paintEyes(ctx, { x: W / 2, y: W / 2 - R * .06, r: R, color: mix("#FFFFFF", cols[0], .18), glow: rgba(cols[0], .55) }, "open", 1);
+  }
+  const s = { t: 1.2, dt: 0, state: "idle", cols: specs[key].accent, tintK: 0, sx: 1, sy: 1, W, running: false, ms: 1, reduced: true,
+    c: { sessions: 3, tasks_done: 4, open_tasks: 3, focus_minutes: 20, overloaded: false, nudge_t: -100, group_done_t: -100 }, mem: {} };
+  const [eyes] = PET_PAINT[key](ctx, W / 2, W / 2 + (key === "dust" ? W * .03 : 0), key === "rover" ? W * .27 : W * .3, s, specs[key]);
+  paintEyes(ctx, eyes, "open", 1);
+}
+
+class Orb {
+  constructor(cv) {
+    this.cv = cv; this.ctx = cv.getContext("2d"); this.t0 = performance.now(); this.t = 0;
+    this.state = "idle"; this.color = "Blue"; this.colors = { Blue: ["#64D2FF", "#0A84FF", "#5E5CE6"] };
+    this.happiness = .45; this.thinking = false; this.late = false;
+    this.cols = this.colors.Blue.slice(); this.motion = ORB_MOTION.idle.slice(); this.swirl = 0;
+    this.mouse = null; this.hover = false; this.lean = { x: 0, y: 0 }; this.petAcc = 0;
+    this.pokeT = -10; this.alertT = -10; this.spinUntil = -10; this.clicks = []; this.ripples = []; this.nextBeat = 0;
+    this.body = { x: 0, y: 0, r: 0 }; this.reaction = null;
+    this.look = { x: 0, y: 0 }; this.wander = { x: 0, y: 0 }; this.nextWander = 0;
+    this.nextBlink = 2; this.blinkT = -10; this.lastMove = -10;
+    // the pets: which character, their own animation memory, the numbers they react to
+    this.character = "orb"; this.specs = null; this.mem = {}; this.tintK = 0; this.pt = 0; this.bodyRect = null;
+    this.pc = { sessions: 0, tasks_done: 0, open_tasks: 0, focus_minutes: 0, overloaded: false, running: false };
+    this.nudgeAt = -100; this.groupDoneAt = -100;  // in this page's clock (this.t)
+    this.reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    cv.addEventListener("mousemove", e => {
+      const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+      this.lastMove = this.t;
+      if (this.mouse && this.onBody(x, y)) this.petAcc = Math.min(900, this.petAcc + Math.hypot(x - this.mouse.x, y - this.mouse.y));
+      this.mouse = { x, y }; this.hover = true; cv.style.cursor = this.onBody(x, y) ? "pointer" : "default";
+    });
+    cv.addEventListener("mouseleave", () => { this.hover = false; });
+    this.bindColorMenu(cv);
+    cv.addEventListener("click", e => this.poke(e));
+    cv.addEventListener("dblclick", () => { this.ripple(this.cols[1], 1); this.ripple(this.cols[0], .8, .2); });
+    requestAnimationFrame(() => this.frame());
+  }
+  onBody(x, y) {
+    const r = this.bodyRect; if (r) return x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
+    const b = this.body; return Math.hypot(x - b.x, y - b.y) <= b.r;
+  }
+  colorMenu(anchor) {
+    const chars = (S && S.pet && S.pet.characters) || [["orb", "Orb"]], pet = (this.character || "orb") !== "orb";
+    const off = pet ? "Colour is for the Orb. Each pet has its own colours." : "";
+    menu(anchor, [...chars.map(([k, label]) => [(k === (this.character || "orb") ? "✓ " : "   ") + label, () => this.selectCharacter(k)]), null,
+      ...Object.keys(this.colors).map(n => [(n === this.color ? "✓ " : "   ") + "Colour: " + n, () => this.selectColor(n), false, off])]);
+  }
+  selectCharacter(key) {
+    const known = ((S && S.pet && S.pet.characters) || []).some(([k]) => k === key); if (!known) return;
+    if (key !== this.character) { this.character = key; this.mem = {}; }  // optimistic, like the colour
+    if (this.state === "sleepy") this.state = "idle";
+    renderPetPicker(key);
+    return act({ type: "pet_character", character: key });
+  }
+  selectColor(color) {
+    if (!this.colors[color]) return;
+    // optimistic: show it now; the next snapshot from the PC is the source of truth
+    this.color = color; if (this.state === "sleepy") this.state = "idle";
+    renderOrbSwatches(color);
+    return act({ type: "pet_color", color });
+  }
+  bindColorMenu(cv) {
+    const cancelEvent = e => { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); };
+    const anchor = (x, y) => ({ getBoundingClientRect: () => ({ left: x, right: x, top: y, bottom: y }) });
+    cv.addEventListener("contextmenu", e => {
+      cancelEvent(e); this.colorMenu(anchor(e.clientX, e.clientY));
+    });
+    let timer = null, touch = null, opened = false, suppressClick = false;
+    const clearTouch = () => { clearTimeout(timer); timer = null; touch = null; };
+    cv.addEventListener("touchstart", e => {
+      clearTouch(); opened = false; suppressClick = false;
+      if (e.touches.length !== 1) return;
+      const t = e.touches[0];
+      touch = { id: t.identifier, x: t.clientX, y: t.clientY };
+      timer = setTimeout(() => {
+        timer = null;
+        if (!touch) return;
+        opened = true; suppressClick = true;
+        this.colorMenu(anchor(touch.x, touch.y));
+      }, 550);
+    }, { passive: true });
+    cv.addEventListener("touchmove", e => {
+      if (!touch) return;
+      const t = Array.from(e.touches).find(t => t.identifier === touch.id);
+      if (!t || Math.hypot(t.clientX - touch.x, t.clientY - touch.y) > 10) clearTouch();
+    }, { passive: true });
+    cv.addEventListener("touchend", e => {
+      if (!touch) return;
+      const wasOpen = opened; clearTouch(); opened = false;
+      if (wasOpen) { suppressClick = true; cancelEvent(e); }
+    }, { passive: false });
+    cv.addEventListener("touchcancel", () => { clearTouch(); opened = false; });
+    cv.addEventListener("click", e => {
+      if (!suppressClick) return;
+      suppressClick = false; cancelEvent(e);
+    }, true);
+  }
+  ripple(color, strength = 1, delay = 0) { this.ripples.push({ t: this.t + delay, color, strength }); }
+  target() {
+    // Same rule as the desktop: Ready and dozing show the resting colour (dozing dimmed);
+    // focus, paused, break, done, alert and media keep their state colours.
+    const spec = this.character !== "orb" && this.specs && this.specs[this.character];
+    const rest = spec ? spec.accent : (this.colors[this.color] || this.colors.Blue);  // a pet rests in its own colours
+    let cols = this.state === "sleepy" ? rest.map((c, i) => mix(c, ORB_STATE_COLORS.sleepy[i], .45))
+      : (this.state !== "idle" && ORB_STATE_COLORS[this.state]) || rest;
+    if (this.late && (this.state === "idle" || this.state === "paused")) cols = cols.map((c, i) => mix(c, ORB_STATE_COLORS.sleepy[i], .35));
+    return cols.map(c => mix(c, "#8E8E93", (1 - this.happiness) * .22));
+  }
+  sync(p) {
+    if (p.state !== this.state) {
+      if (p.state === "celebrate") for (let k = 0; k < 3; k++) this.ripple(this.target()[0], 1, k * .28);
+      if (p.state === "alert") { this.alertT = this.t; for (let k = 0; k < 2; k++) this.ripple(ORB_STATE_COLORS.alert[1], .9, k * .35); }
+      this.state = p.state;
+    }
+    this.color = p.color; this.colors = p.colors; this.happiness = p.happiness; this.thinking = p.thinking; this.late = p.late;
+    if (p.specs) this.specs = p.specs;
+    const ch = p.character || "orb";
+    if (ch !== this.character) { this.character = ch; this.mem = {}; }
+    const c = p.context || {};
+    for (const k of ["sessions", "tasks_done", "open_tasks", "focus_minutes", "overloaded", "running"]) if (k in c) this.pc[k] = c[k];
+    // one-off events arrive as "seconds ago"; turn them into this page's clock (only new ones move it)
+    const at = (age, cur) => { const t = this.t - age; return age < 6 && Math.abs(t - cur) > 1 ? t : cur; };
+    if (typeof c.nudge_age === "number") this.nudgeAt = at(c.nudge_age, this.nudgeAt);
+    if (typeof c.group_done_age === "number") this.groupDoneAt = at(c.group_done_age, this.groupDoneAt);
+  }
+  say(text, secs = 3) {
+    this.reaction = text; $("#speech").textContent = text;
+    clearTimeout(this._r); this._r = setTimeout(() => { this.reaction = null; if (S) $("#speech").textContent = S.pet.message; }, secs * 1000);
+  }
+  poke(e) {
+    const r = this.cv.getBoundingClientRect();
+    if (!this.onBody(e.clientX - r.left, e.clientY - r.top)) return;
+    const t = this.t; this.pokeT = t; this.blinkT = t; this.ripple(this.cols[0], .7);
+    this.clicks = this.clicks.filter(c => t - c < 2).concat(t);
+    if (this.clicks.length >= 5) { this.clicks = []; this.spinUntil = t + 2.5; return this.say("Okay, okay. I'm awake."); }
+    const lines = { break: "I'm on break too.", focus: "Not now. We're focusing.", sleepy: "I'm up. I'm up." };
+    if (lines[this.state]) this.say(lines[this.state]);
+    else if (this.state === "idle" || this.state === "paused") {
+      const pool = ["Yes?", "Still here.", "I'm listening.", "Pick one. I'll keep time."];
+      if (S && S.pet.message) pool.push(S.pet.message);
+      this.say(pool[Math.floor(Math.random() * pool.length)], 3.5);
+    }
+  }
+  // ---- eyes: two capsules of light, the only "face" it has (same as the desktop)
+  eyeShape() {
+    const t = this.t, st = this.state;
+    if (t < this.spinUntil) return ["squint", .35];
+    if (st === "sleepy") return ["closed", 0];
+    if (st === "break" || st === "media") return ["content", 0];
+    if (st === "celebrate") return ["happy", 0];
+    if (st === "alert") return ["open", 1.25];
+    if (st === "focus") return ["lidded", .9];
+    if (st === "paused") return ["open", .8];
+    if (this.late) return ["lidded", .7];
+    return ["open", 1];
+  }
+  lookTarget(cx, cy, R) {
+    const t = this.t, st = this.state;
+    if (["sleepy", "break", "media", "celebrate"].includes(st)) return { x: 0, y: 0 };
+    if (this.thinking) return { x: R * .12, y: -R * .12 };
+    if (st === "focus") return { x: 0, y: R * .08 };
+    if (!this.hover || !this.mouse || t - this.lastMove > 5) {
+      if (t > this.nextWander) {
+        this.nextWander = t + 1.8 + Math.random() * 2.2;
+        this.wander = { x: (Math.random() * 2 - 1) * R * .12, y: (Math.random() * 1.2 - .6) * R * .08 };
+      }
+      return this.wander;
+    }
+    const vx = this.mouse.x - cx, vy = this.mouse.y - cy, d = Math.hypot(vx, vy) || 1, k = Math.min(1, d / (R * 4)) * R * .16;
+    return { x: vx / d * k, y: vy / d * k };
+  }
+  drawEyes(ctx, eyes, R, t, sx, sy) {
+    // the orb looks from its centre (as it always has); a pet from where its eyes are
+    const orb = this.character === "orb", tg = this.lookTarget(eyes.x, orb ? eyes.y + eyes.r * .06 : eyes.y, R);
+    this.look.x += (tg.x - this.look.x) * .2; this.look.y += (tg.y - this.look.y) * .2;
+    const [kind, hk] = this.eyeShape(), bk = (t - this.blinkT) / .15;
+    const blink = bk >= 0 && bk < 1 ? Math.max(.08, Math.abs(1 - 2 * bk)) : 1;
+    const jitter = this.state === "alert" && t - this.alertT < 1.5 ? Math.sin(t * 40) * eyes.r * .01 : 0;
+    const k = R ? eyes.r / R : 1;  // smaller faces look around less, so the eyes stay on the head
+    paintEyes(ctx, eyes, kind, hk, blink, { x: this.look.x * k, y: this.look.y * k }, sx, sy, jitter);
+  }
+  frame() {
+    const now = (performance.now() - this.t0) / 1000, dt = Math.min(.1, now - this.t); this.t = now;
+    const k = 1 - Math.exp(-dt * 3), tg = this.target();
+    this.cols = this.cols.map((c, i) => mix(c, tg[i], k));
+    const tm = ORB_MOTION[this.state] || ORB_MOTION.idle;
+    this.motion = this.motion.map((v, i) => v + (tm[i] - v) * k);
+    const tintT = ((this.specs && this.specs.tint) || {})[this.state];
+    this.tintK += ((tintT ?? (this.state === "idle" ? 0 : 1)) - this.tintK) * k;  // how much a pet takes the state colour
+    this.dt = dt * (this.reduced.matches ? .25 : 1); this.pt += this.dt;  // pets slow right down for reduced motion
+    this.swirl += dt * this.motion[2] * (now < this.spinUntil ? 5 : 1) * (this.thinking ? 1.8 : 1);
+    this.petAcc *= .96;
+    if (this.state === "media" && now >= this.nextBeat) { this.nextBeat = now + .5; this.ripple(this.cols[0], .35); }
+    this.ripples = this.ripples.filter(r => now - r.t < 1.6);
+    if (now >= this.nextBlink) { this.blinkT = now; this.nextBlink = now + (Math.random() < .15 ? .3 : 2.5 + Math.random() * 3.5); }
+    if (!document.hidden && page === "today") this.draw();
+    requestAnimationFrame(() => this.frame());
+  }
+  draw() {
+    const cv = this.cv, ctx = this.ctx, dpr = devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
+    if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+    const t = this.t, st = this.state, [period, amount, , glow0] = this.motion;
+    const R = Math.max(24, Math.min(W * .22, H * .3)), cx = W / 2, cy = H / 2;
+    let scale = st === "media" ? 1 + .045 * Math.pow(Math.max(0, Math.sin(t * Math.PI * 4)), 4)
+                               : 1 + amount * Math.sin(t * 2 * Math.PI / Math.max(.3, period));
+    if (st === "alert" && t - this.alertT < 2) { const a = t - this.alertT; scale += .05 * Math.sin(a * 18) * Math.exp(-a * 2.5); }
+    let sx = scale, sy = scale; const pk = t - this.pokeT;
+    if (pk < .8) { const s = Math.sin(pk * 20) * Math.exp(-pk * 6) * .07; sx += s; sy -= s; }
+    let tgt = { x: 0, y: 0 };
+    if (this.hover && this.mouse && st !== "sleepy") {
+      const vx = this.mouse.x - cx, vy = this.mouse.y - cy, d = Math.hypot(vx, vy) || 1, reach = Math.min(1, d / (R * 2.5)) * R * .22;
+      tgt = { x: vx / d * reach, y: vy / d * reach };
+    }
+    this.lean.x += (tgt.x - this.lean.x) * .15; this.lean.y += (tgt.y - this.lean.y) * .15;
+    const glow = glow0 + (this.hover ? .12 : 0) + Math.min(.25, this.petAcc / 2400) + this.happiness * .1;
+    const dark = isDark();
+    // ring for the running session
+    if (S && ["focus", "break", "paused", "media"].includes(st)) {
+      const tm = S.timer, started = tm.running || tm.remaining < tm.total;
+      if (started) {
+        const frac = 1 - remaining() / tm.total, ring = R * 1.42;
+        ctx.lineWidth = 3; ctx.lineCap = "round";
+        ctx.strokeStyle = css("--fill"); ctx.beginPath(); ctx.arc(cx, cy, ring, 0, 7); ctx.stroke();
+        if (frac > 0) { ctx.strokeStyle = rgba(dark ? this.cols[0] : this.cols[1], .95);
+          ctx.beginPath(); ctx.arc(cx, cy, ring, -Math.PI / 2, -Math.PI / 2 + frac * 2 * Math.PI); ctx.stroke(); }
+      }
+    }
+    for (const r of this.ripples) {
+      const age = t - r.t; if (age < 0) continue;
+      ctx.strokeStyle = rgba(r.color, Math.pow(1 - age / 1.6, 2) * .55 * r.strength);
+      ctx.lineWidth = Math.max(1, 2.2 * (1 - age / 1.6));
+      ctx.beginPath(); ctx.arc(cx, cy, R * (1 + age * .9), 0, 7); ctx.stroke();
+    }
+    const spec = this.character !== "orb" && this.specs && this.specs[this.character];
+    let eyes;
+    if (spec && PET_PAINT[this.character]) {
+      const s = { t: this.pt, dt: this.dt || 0, state: st, cols: this.cols, tintK: this.tintK, sx, sy, W, ms: (t < this.spinUntil ? 3 : 1) * (this.thinking ? 1.4 : 1),
+        running: !!this.pc.running, reduced: this.reduced.matches, mem: this.mem,
+        c: { ...this.pc, nudge_t: this.pt - (this.t - this.nudgeAt), group_done_t: this.pt - (this.t - this.groupDoneAt) } };
+      this.dt = 0;  // a repaint without a new frame doesn't move the pet on
+      let rect; [eyes, rect] = PET_PAINT[this.character](ctx, cx, cy, R, s, spec);
+      this.bodyRect = rect;
+    } else {
+      paintOrb(ctx, cx, cy, R, this.cols, this.swirl, { glow, lean: this.lean, sx, sy, dark });
+      eyes = { x: cx, y: cy - R * .06, r: R, color: mix("#FFFFFF", this.cols[0], .18), glow: rgba(this.cols[0], .55) };
+      this.bodyRect = null;
+    }
+    this.drawEyes(ctx, eyes, R, t, sx, sy);
+    this.body = { x: cx, y: cy, r: R };
+    if (this.thinking && st !== "sleepy") {
+      const a0 = (t * 220 * Math.PI / 180) % (2 * Math.PI), rr = R * 1.12;
+      ctx.lineWidth = Math.max(2, R * .03); ctx.lineCap = "round";
+      for (let i = 0; i < 24; i++) {
+        const a = a0 + i * .045;
+        ctx.strokeStyle = rgba(mix(this.cols[0], this.cols[2], i / 24), .95 * (1 - i / 24));
+        ctx.beginPath(); ctx.arc(cx, cy, rr, a, a + .05); ctx.stroke();
+      }
+    }
+  }
+}
+const pixel = new Orb($("#pixel"));
+
+// ---------------------------------------------------------------- calendar
+const CAT_COLORS = { workout: "#FF2D55", work: "#007AFF", meeting: "#AF52DE", study: "#FF9500", personal: "#34C759", meal: "#A2845E", other: "#8E8E93" };
+$("#legend").innerHTML = Object.entries(CAT_COLORS).map(([n, c]) => `<span><span style="color:${c}">●</span> ${n[0].toUpperCase() + n.slice(1)}</span>`).join("");
+const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+const timeFmt = d => d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }).replace(":00", "");
+async function loadCalendar() {
+  if (!calStart) calStart = new Date(new Date().toDateString());
+  const end = addDays(calStart, 6);
+  $("#calRange").textContent = `${calStart.toLocaleDateString([], { month: "short", day: "numeric" })} – ${end.toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" })}`;
+  $("#agenda").innerHTML = '<div class="cap">Loading…</div>';
+  try {
+    const { events } = await req(`/api/calendar?start=${iso(calStart)}&days=7`);
+    const today = iso(new Date());
+    let html = "";
+    for (let i = 0; i < 7; i++) {
+      const d = addDays(calStart, i), key = iso(d);
+      const evs = events.filter(e => { const s = e.start.length <= 10 ? new Date(e.start + "T00:00") : new Date(e.start);
+        const en = e.end ? (e.end.length <= 10 ? new Date(e.end + "T00:00") : new Date(e.end)) : addDays(s, 1);
+        return s < addDays(d, 1) && en > d; })
+        .sort((a, b) => (a.start.length <= 10 ? -1 : 0) - (b.start.length <= 10 ? -1 : 0) || a.start.localeCompare(b.start));
+      html += `<div class="day ${key === today ? "today" : ""}"><h3>${key === today ? "Today" : d.toLocaleDateString([], { weekday: "long" })}<span class="num">${d.toLocaleDateString([], { month: "short", day: "numeric" })}</span></h3>`;
+      html += evs.length ? evs.map(e => {
+        const allDay = e.start.length <= 10;
+        const when = allDay ? "All day" : `${timeFmt(new Date(e.start))} – ${timeFmt(new Date(e.end))}`;
+        return `<div class="ev" style="background:${rgba(e.color, isDark() ? .22 : .12)}">
+          <span class="bar" style="background:${e.color}"></span><span class="when">${when}</span>
+          <span><div class="what">${esc(e.title)}</div>${e.location ? `<div class="cap">${esc(e.location)}</div>` : ""}</span></div>`;
+      }).join("") : '<div class="cap">No events</div>';
+      html += "</div>";
+    }
+    $("#agenda").innerHTML = html;
+  } catch (e) { if (e.message !== "signin") $("#agenda").innerHTML = `<div class="cap">Calendar unavailable: ${esc(e.message)}</div>`; }
+}
+$("#calPrev").onclick = () => { calStart = addDays(calStart, -7); loadCalendar(); };
+$("#calNext").onclick = () => { calStart = addDays(calStart, 7); loadCalendar(); };
+$("#calToday").onclick = () => { calStart = null; loadCalendar(); };
+
+// ---------------------------------------------------------------- chat
+// model picker (mirrors the desktop drop-down)
+let modelsKey = "";
+function renderModels(st) {
+  const sel = $("#modelSel");
+  if (!st.models || document.activeElement === sel) return;
+  const key = JSON.stringify([st.models, st.model_index]);
+  if (key === modelsKey) return;
+  modelsKey = key;
+  let html = "", open = false;
+  for (const m of st.models) {
+    if (m.kind === "header") {
+      if (m.label.startsWith("(")) { html += `<option disabled>${esc(m.label)}</option>`; continue; }
+      html += (open ? "</optgroup>" : "") + `<optgroup label="${esc(m.label)}">`; open = true; continue;
+    }
+    html += `<option value="${m.i}" ${m.i === st.model_index ? "selected" : ""} ${m.enabled === false ? "disabled" : ""}>${esc(m.label)}</option>`;
+  }
+  html += (open ? "</optgroup>" : "") + '<option value="refresh">↻ Refresh this list</option>';
+  sel.innerHTML = html;
+  sel.value = String(st.model_index);
+}
+$("#modelSel").onchange = async e => {
+  const v = e.target.value; modelsKey = "";
+  if (v === "refresh") { await act({ type: "refresh_models" }); toast("Model list refreshed"); return; }
+  const m = S.models.find(x => String(x.i) === v);
+  if (m && m.kind === "custom") {
+    let provider = m.provider;
+    if (!provider) { provider = (prompt("Provider (e.g. openrouter, anthropic, ollama-launch):") || "").trim(); if (!provider) return apply(S); }
+    const model = (prompt(`Model name for ${provider}:`) || "").trim();
+    if (!model) return apply(S);
+    await act({ type: "set_model", provider, model });
+  } else {
+    await act({ type: "set_model", index: +v });
+  }
+  if (S) toast("Hermes will use: " + (S.models.find(x => x.i === S.model_index) || {}).label);
+};
+$("#weather").onclick = () => { act({ type: "refresh_weather" }); toast("Refreshing the weather…"); };
+
+async function loadChat() {
+  try {
+    const c = await req("/api/chat");
+    chatCount = S ? S.chat_count : c.messages.length; chatTyping = c.typing;
+    const box = $("#msgs");
+    let html = c.messages.length ? '<div class="spacer"></div>' : "";
+    if (!c.messages.length) html += '<div class="cap" style="text-align:center;margin:auto">Ask Hermes anything.<br>For example: “plan my mum\'s birthday” or “add gym tomorrow at 6pm”.</div>';
+    for (const m of c.messages) html += m.who === "You" ? `<div class="bubble me">${esc(m.text)}</div>` : `<div class="who">Hermes</div><div class="bubble them">${esc(m.text)}</div>`;
+    if (c.typing) html += '<div class="bubble them" style="color:var(--sub)">Hermes is typing…</div>';
+    box.innerHTML = html; box.scrollTop = box.scrollHeight;
+  } catch (e) {}
+}
+$("#composer").onsubmit = async e => {
+  e.preventDefault(); const inp = $("#chatInput"), text = inp.value.trim(); if (!text) return;
+  inp.value = ""; await act({ type: "chat", text }); loadChat();
+};
+
+// ---------------------------------------------------------------- review
+let R = null;
+async function loadReview() {
+  try { R = await req(`/api/review?day=${reviewDay || ""}`); renderReview(); } catch (e) {}
+}
+function renderReview() {
+  const r = R;
+  $("#revDate").textContent = (r.is_today ? "Today, " : "") + r.label;
+  $("#revNext").disabled = r.is_today; $("#revToday").disabled = r.is_today;
+  const wk = r.week.reduce((a, x) => a + x.focus, 0), best = Math.max(...r.week.map(x => x.sessions));
+  const total = r.done.length + r.left.length;
+  const tile = (label, v, sub) => `<div class="tile"><div class="cap">${label}</div><div class="v">${v}</div><div class="cap">${sub}</div></div>`;
+  $("#tiles").innerHTML = tile("Focus time", fmtMin(r.focus), `${fmtMin(wk)} this week`) +
+    tile("Sessions", r.sessions, best ? `Best this week: ${best}` : "Start one from Today") +
+    tile("Tasks done", r.done.length + (total ? ` of ${total}` : ""), total ? `${Math.round(100 * r.done.length / total)}% complete` : "No tasks") +
+    tile("Streak", `${r.streak} day${r.streak === 1 ? "" : "s"}`, r.streak ? "Keep it going!" : "Finish a task to start one");
+  renderChart(r);
+  const li = (arr, mark, color) => `<ul class="bl">${arr.map(t => `<li><span style="color:${color}">${mark}</span>${esc(t)}</li>`).join("")}</ul>`;
+  $("#revTasks").innerHTML = `<h2 class="title2" style="font-size:17px">Tasks</h2><h4>Done · ${r.done.length}</h4>` +
+    (r.done.length ? li(r.done, "✓", css("--green")) : '<div class="cap">Nothing ticked off yet.</div>') +
+    (r.left.length ? `<h4>Still open · ${r.left.length}</h4>` + li(r.left, "○", css("--ter")) : "");
+  const top = Math.max(1, ...r.usage.map(u => u[1]));
+  $("#usage").innerHTML = r.usage.slice(0, 6).map(([a, m]) => `<div class="row"><span>${esc(a.replace(/\.exe$/i, ""))}</span><span class="track"><b style="width:${Math.max(3, 100 * m / top)}%"></b></span><span class="val">${fmtMin(m)}</span></div>`).join("") +
+    `<div class="cap" style="margin-top:6px">${r.usage.length ? "Tracked while “Nudge me if I drift off-task” was on." : "Nothing tracked. App time is only recorded while “Nudge me if I drift off-task” is on."}</div>`;
+  $("#moodSeg").innerHTML = r.moods.map((m, i) => `<button style="flex:1" class="${r.mood === i + 1 ? "on" : ""}" data-m="${i + 1}">${m}</button>`).join("");
+  if (document.activeElement !== $("#note")) $("#note").value = r.note || "";
+  const wb = $("#writeBtn"); wb.disabled = r.busy;
+  wb.textContent = r.busy ? "Hermes is writing…" : r.review ? "Rewrite my review" : "Write my review with Hermes";
+  $("#revStatus").textContent = r.busy ? "Hermes is reading your day…" : r.review ? `Written at ${r.review.written || ""}` : "Hermes looks at what you did, your focus time and how the day felt.";
+  const v = r.review;
+  $("#revResult").innerHTML = !v ? "" : `<p style="font-size:14px">${esc(v.summary)}</p>` +
+    (v.wins.length ? `<h4>Wins</h4>${li(v.wins, "★", css("--yellow"))}` : "") +
+    `<h4>For tomorrow</h4><p>${esc(v.tip)}</p>` +
+    (r.suggest_new.length ? `<b>Suggested tasks</b>${li(r.suggest_new.map(t => t.title), "+", css("--accent"))}` : "") +
+    (r.suggest_drop.length ? `<b>Hermes suggests letting go of</b>${li(r.suggest_drop, "–", css("--sub"))}` : "") +
+    (r.is_today ? `<div style="display:flex;gap:8px">${r.suggest_new.length ? `<button class="btn" id="revAdd">Add ${r.suggest_new.length} to my list</button>` : ""}${r.suggest_drop.length ? `<button class="btn danger" id="revDrop">Remove ${r.suggest_drop.length} stale task${r.suggest_drop.length === 1 ? "" : "s"}</button>` : ""}</div>` : "");
+  const ra = $("#revAdd"); if (ra) ra.onclick = async () => { await act({ type: "review_add" }); loadReview(); };
+  const rd = $("#revDrop"); if (rd) rd.onclick = async () => {
+    if (!confirm("Remove these from your list?\n\n" + r.suggest_drop.map(t => "• " + t).join("\n"))) return;
+    await act({ type: "review_drop" }); loadReview(); };
+}
+function renderChart(r) {
+  const box = $("#chart"), W = Math.max(300, box.clientWidth), H = 180, left = 56, top = 22, bottom = 24, ph = H - top - bottom, base = top + ph;
+  let max = Math.max(60, ...r.week.map(x => x.focus)); max = Math.ceil(max / 30) * 30;
+  const slot = (W - left) / 7, bw = Math.min(36, slot * .5);
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Focus minutes for the last 7 days">`;
+  for (const f of [.5, 1]) { const y = base - ph * f;
+    s += `<line x1="${left}" x2="${W}" y1="${y}" y2="${y}" stroke="${css("--grid")}" stroke-dasharray="3 3"/><text x="${left - 6}" y="${y + 4}" text-anchor="end" font-size="11" fill="${css("--ter")}">${fmtMin(max * f)}</text>`; }
+  s += `<line x1="${left}" x2="${W}" y1="${base}" y2="${base}" stroke="${css("--sep")}"/>`;
+  r.week.forEach((d, i) => {
+    const cx = left + slot * i + slot / 2, h = ph * d.focus / max, x = cx - bw / 2, y = base - h, rad = Math.min(4, h), sel = d.day === r.day;
+    if (h > 0) s += `<path d="M${x},${base} V${y + rad} Q${x},${y} ${x + rad},${y} H${x + bw - rad} Q${x + bw},${y} ${x + bw},${y + rad} V${base} Z" fill="${css("--accent")}"/>`;
+    s += `<text x="${cx}" y="${base + 16}" text-anchor="middle" font-size="11" font-weight="${sel ? 700 : 400}" fill="${css(sel ? "--text" : "--sub")}">${d.short}</text>`;
+    if (sel && d.focus) s += `<text x="${cx}" y="${y - 6}" text-anchor="middle" font-size="11" font-weight="600" fill="${css("--text")}">${fmtMin(d.focus)}</text>`;
+    s += `<rect class="hit" data-i="${i}" x="${left + slot * i}" y="${top}" width="${slot}" height="${ph + bottom}" fill="transparent" style="cursor:pointer"/>`;
+  });
+  if (!r.week.some(x => x.focus)) s += `<text x="${(W + left) / 2}" y="${top + ph / 2}" text-anchor="middle" fill="${css("--sub")}">No focus sessions this week yet</text>`;
+  box.innerHTML = s + "</svg>";
+  const tip = document.createElement("div"); tip.className = "tip hidden"; box.appendChild(tip);
+  box.querySelectorAll(".hit").forEach(h => {
+    const d = r.week[+h.dataset.i];
+    h.onmousemove = e => { const b = box.getBoundingClientRect(); tip.classList.remove("hidden");
+      tip.innerHTML = `<b>${new Date(d.day + "T12:00").toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" })}</b><br>${fmtMin(d.focus)} focused · ${d.sessions} session${d.sessions === 1 ? "" : "s"}`;
+      tip.style.left = (e.clientX - b.left) + "px"; tip.style.top = (e.clientY - b.top - 10) + "px"; };
+    h.onmouseleave = () => tip.classList.add("hidden");
+    h.onclick = () => { reviewDay = d.day; loadReview(); };
+  });
+}
+const shiftDay = n => { const d = new Date((R ? R.day : iso(new Date())) + "T12:00"); d.setDate(d.getDate() + n); reviewDay = iso(d); loadReview(); };
+$("#revPrev").onclick = () => shiftDay(-1);
+$("#revNext").onclick = () => shiftDay(1);
+$("#revToday").onclick = () => { reviewDay = null; loadReview(); };
+$("#moodSeg").onclick = async e => { const b = e.target.closest("button"); if (!b || !R) return;
+  await act({ type: "review_mood", day: R.day, mood: +b.dataset.m }); loadReview(); };
+$("#note").onchange = () => R && act({ type: "review_note", day: R.day, note: $("#note").value });
+$("#writeBtn").onclick = async () => { if (!R) return; if ($("#note").value !== (R.note || "")) await act({ type: "review_note", day: R.day, note: $("#note").value });
+  await act({ type: "review_write", day: R.day }); loadReview(); };
+
+// ---------------------------------------------------------------- projects
+let projectId = null, projKey = null, typingIn = null;
+const closedGroups = new Set(JSON.parse(localStorage.getItem("hermesClosedGroups") || "[]"));
+function renderProjects() {
+  if (!S || page !== "projects") return;
+  if (document.activeElement && document.activeElement.closest && document.activeElement.closest("#pdetail .gadd")) return;  // don't wipe what you're typing
+  const ps = S.projects || [];
+  if (!projectId || !findProject(projectId)) projectId = (findProject(S.selected_project_id) || ps[0] || {}).id || null;
+  const key = JSON.stringify([ps, S.tasks, projectId, S.active_group]);
+  if (key === projKey) return;
+  projKey = key;
+  $("#plist").innerHTML = ps.length
+    ? ps.map(p => `<button data-pid="${esc(p.id)}" class="${p.id === projectId ? "on" : ""}">${esc(p.title)}</button>`).join("")
+    : `<div class="cap">No projects yet.</div>`;
+  const p = findProject(projectId), d = $("#pdetail");
+  if (!p) {
+    d.innerHTML = `<h2 class="title2">No projects yet</h2><p class="pdesc">Create a project for a paper, analysis, proposal or other
+      goal, then split its tasks into groups such as Figures or Writing.</p>
+      <div class="pactions"><button class="btn primary" data-pa="new">New project</button></div>`;
+    return;
+  }
+  const tasks = S.tasks.filter(t => t.project_id === p.id);
+  const open = tasks.filter(t => !t.done), done = tasks.length - open.length;
+  const mins = open.reduce((s, t) => s + (t.minutes || 25), 0);
+  const groups = [...(p.groups || [])].sort((a, b) => (a.order || 0) - (b.order || 0));
+  const ids = new Set(groups.map(g => g.id));
+  const ag = S.active_group;
+  const section = (g, list) => {
+    const gid = g ? g.id : "", gopen = list.filter(t => !t.done);
+    const left = gopen.reduce((s, t) => s + (t.minutes || 25), 0);
+    const soon = (S.group_summaries || []).find(s => s.project_id === p.id && s.group_id === gid && s.due_soon);
+    const working = ag && ag.project_id === p.id && ag.group_id === gid;
+    const k = p.id + "/" + gid;
+    return `<div class="group ${closedGroups.has(k) ? "closed" : ""}" data-gid="${esc(gid)}">
+      <div class="ghead" data-toggle="${esc(k)}"><span class="tw">▾</span><span class="gt">${esc(g ? g.title : "Ungrouped")}</span>
+        <span class="gs">${list.length - gopen.length}/${list.length} done · ${left} min left${gopen.length > 8 ? ' · <span class="hint">Large group — split it?</span>' : ""}</span>
+        ${soon ? '<span class="badge">due soon</span>' : ""}${working ? '<span class="badge" style="background:var(--accent)">working</span>' : ""}
+        ${g ? `<button class="btn plain" data-work="${esc(gid)}" ${gopen.length ? "" : "disabled"}>Work on it</button>
+               <button class="btn icon" data-gmenu="${esc(gid)}" title="Group options">⋯</button>` : ""}</div>
+      <div class="gbody"><ul class="list">${list.map(t => `
+        <li class="task ${t.done ? "done" : ""}" data-id="${esc(t.id)}">
+          <button class="check ${t.done ? "done" : ""}" aria-label="${t.done ? "Mark not done" : "Complete"}"></button>
+          <div class="body"><div class="t">${esc(t.title)}</div>${t.due ? `<div class="due">due ${esc(fmtDue(t.due))}</div>` : ""}</div>
+          <span class="pill">${t.actual_minutes || 0}/${t.minutes || 25} min</span>
+          <button class="more" title="Details">⋯</button></li>`).join("")}</ul>
+        <div class="gadd"><span class="plus">+</span><input data-addto="${esc(gid)}" placeholder="Add a task${g ? " to " + esc(g.title) : ""}" maxlength="120" autocomplete="off"></div></div></div>`;
+  };
+  d.innerHTML = `<h2 class="title2">${esc(p.title)}</h2>
+    ${p.description ? `<div class="pdesc">${esc(p.description)}</div>` : ""}
+    <div class="cap">${done}/${tasks.length} done · ${mins} min estimated remaining</div>
+    <div class="pactions">
+      <button class="btn" data-pa="edit">Edit project</button>
+      <button class="btn danger" data-pa="delete">Delete project…</button>
+      <button class="btn" data-pa="group">New group</button>
+      <button class="btn" data-pa="ai" ${S.hermes.busy ? "disabled" : ""}>✦ AI suggest</button>
+      <button class="btn" data-pa="schedule">Schedule today</button>
+    </div>
+    ${groups.map(g => section(g, tasks.filter(t => t.group_id === g.id))).join("")}
+    ${section(null, tasks.filter(t => !ids.has(t.group_id)))}`;
+}
+$("#plist").addEventListener("click", e => {
+  const b = e.target.closest("[data-pid]"); if (!b) return;
+  projectId = b.dataset.pid; projKey = null; renderProjects();
+  act({ type: "select_project", project_id: projectId });
+});
+$("#newProject").onclick = () => projectDialog();
+$("#pdetail").addEventListener("click", e => {
+  const p = findProject(projectId);
+  const pa = e.target.closest("[data-pa]");
+  if (pa) {
+    const k = pa.dataset.pa;
+    if (k === "new") projectDialog();
+    if (k === "edit") projectDialog(p);
+    if (k === "delete") projectDeleteDialog(p);
+    if (k === "group") { const t = prompt("Group name (for example Figures):"); if (t && t.trim()) act({ type: "create_group", project_id: p.id, title: t.trim() }); }
+    if (k === "ai") { act({ type: "ai_suggest", project_id: p.id }); toast("Asking Hermes for tasks…"); }
+    if (k === "schedule") act({ type: "schedule_project", project_id: p.id }).then(() => show("today"));
+    return;
+  }
+  const w = e.target.closest("[data-work]");
+  if (w) { e.stopPropagation(); act({ type: "start_group", project_id: p.id, group_id: w.dataset.work }).then(() => show("today")); return; }
+  const gm = e.target.closest("[data-gmenu]");
+  if (gm) {
+    e.stopPropagation();
+    const gid = gm.dataset.gmenu, g = findGroup(p, gid);
+    menu(gm, [
+      ["Rename…", () => { const t = prompt("Group name:", g.title); if (t && t.trim()) act({ type: "rename_group", project_id: p.id, group_id: gid, title: t.trim() }); }],
+      ["Move up", () => act({ type: "move_group", project_id: p.id, group_id: gid, direction: -1 })],
+      ["Move down", () => act({ type: "move_group", project_id: p.id, group_id: gid, direction: 1 })],
+      null,
+      ["Delete group (keeps its tasks)", () => { if (confirm(`Delete the group “${g.title}”? Its tasks move to Ungrouped.`))
+        act({ type: "delete_group", project_id: p.id, group_id: gid }); }, true]]);
+    return;
+  }
+  const tg = e.target.closest("[data-toggle]");
+  if (tg && !e.target.closest("button")) {
+    const k = tg.dataset.toggle;
+    closedGroups.has(k) ? closedGroups.delete(k) : closedGroups.add(k);
+    localStorage.setItem("hermesClosedGroups", JSON.stringify([...closedGroups]));
+    tg.parentElement.classList.toggle("closed");
+    return;
+  }
+  const li = e.target.closest(".task"); if (!li) return;
+  if (e.target.closest(".check")) act({ type: "toggle_task", id: li.dataset.id });
+  else if (e.target.closest(".more")) taskDetails(li.dataset.id);
+});
+$("#pdetail").addEventListener("dblclick", e => { const li = e.target.closest(".task"); if (li && !e.target.closest("button")) taskDetails(li.dataset.id); });
+$("#pdetail").addEventListener("keydown", e => {
+  const inp = e.target.closest("[data-addto]");
+  if (!inp || e.key !== "Enter" || !inp.value.trim()) return;
+  const title = inp.value.trim(); inp.value = "";
+  act({ type: "add_project_task", project_id: projectId, group_id: inp.dataset.addto, title }).then(() => {
+    projKey = null; renderProjects();
+    const again = document.querySelector(`#pdetail [data-addto="${CSS.escape(inp.dataset.addto)}"]`); if (again) again.focus();
+  });
+});
+
+function modal(html, onSave) {
+  const back = document.createElement("div"); back.className = "modal-back";
+  back.innerHTML = `<form class="modal">${html}<div class="btns"><button type="button" class="btn" data-cancel>Cancel</button>
+    <button class="btn primary">Save</button></div></form>`;
+  const close = () => back.remove();
+  back.addEventListener("click", e => { if (e.target === back || e.target.closest("[data-cancel]")) close(); });
+  back.querySelector("form").addEventListener("submit", async e => { e.preventDefault(); if (await onSave(back) !== false) close(); });
+  back.addEventListener("keydown", e => { if (e.key === "Escape") close(); });
+  document.body.appendChild(back);
+  const first = back.querySelector("input, textarea, select"); if (first) first.focus();
+  return back;
+}
+function projectDialog(p) {
+  const back = modal(`<h3>${p ? "Edit project" : "New research project"}</h3>
+    <label>Project<input class="field" name="title" maxlength="100" required value="${esc(p ? p.title : "")}" placeholder="For example: Mars spectroscopy"></label>
+    <label>Description<textarea class="field" name="desc" rows="4" placeholder="What is the goal, and what does done look like?">${esc(p ? p.description : "")}</textarea></label>`,
+    async back => {
+      const title = back.querySelector("[name=title]").value.trim(), description = back.querySelector("[name=desc]").value.trim();
+      if (!title) return false;
+      const st = await act(p ? { type: "edit_project", project_id: p.id, title, description } : { type: "create_project", title, description });
+      if (st && !p) { projectId = st.selected_project_id; show("projects"); }
+      projKey = null; renderProjects();
+    });
+  if (p) {
+    const del = document.createElement("button"); del.type = "button"; del.className = "btn danger";
+    del.setAttribute("data-del-project", ""); del.textContent = "Delete project"; del.style.marginRight = "auto";
+    del.onclick = () => { back.remove(); projectDeleteDialog(p); };
+    back.querySelector(".btns").prepend(del);
+  }
+}
+function projectDeleteDialog(p) {
+  const tasks = S.tasks.filter(t => t.project_id === p.id), done = tasks.filter(t => t.done).length;
+  const back = modal(`<h3>Delete ${esc(p.title)}?</h3>
+    <p class="muted" data-del-counts>It has ${tasks.length - done} open and ${done} done task${tasks.length === 1 ? "" : "s"}.
+    Keeping the tasks moves them out of the project. A backup is made first, and you can Undo for a few seconds.</p>`,
+    async () => deleteProject(p, true));
+  const keep = back.querySelector(".btns .primary");   // the default (Enter) keeps the tasks
+  keep.textContent = "Delete project, keep tasks"; keep.setAttribute("data-del-keep", "");
+  const kill = document.createElement("button"); kill.type = "button"; kill.className = "btn danger";
+  kill.setAttribute("data-del-all", ""); kill.textContent = "Delete project and its tasks";
+  kill.onclick = async () => { if (await deleteProject(p, false)) back.remove(); };
+  keep.before(kill);
+  keep.focus();
+}
+async function deleteProject(p, keep) {
+  const st = await act({ type: "delete_project", project_id: p.id, keep_tasks: keep });
+  if (!st) return false;
+  projKey = null; projectId = st.selected_project_id || null;
+  if (!findProject(projectId)) projectId = ((st.projects || [])[0] || {}).id || null;
+  renderProjects();
+  toast(keep ? `Deleted ${p.title}; tasks kept` : `Deleted ${p.title} and its tasks`,
+        { label: "Undo", type: "undo_delete_project", done: "Project restored" });
+  return true;
+}
+function taskDetails(id) {
+  const t = S.tasks.find(x => x.id === id); if (!t) return;
+  const opts = (list, cur) => list.map(([v, l]) => `<option value="${esc(v)}" ${v === cur ? "selected" : ""}>${esc(l)}</option>`).join("");
+  const groupOpts = pid => opts([["", "Ungrouped"], ...(((findProject(pid) || {}).groups) || [])
+    .sort((a, b) => (a.order || 0) - (b.order || 0)).map(g => [g.id, g.title])], t.project_id === pid ? (t.group_id || "") : "");
+  const back = modal(`<h3>Task details</h3>
+    <label>Task<input class="field" name="title" maxlength="120" required value="${esc(t.title)}"></label>
+    <div class="row2"><label>Project<select name="project">${opts([["", "Inbox / no project"], ...(S.projects || []).map(p => [p.id, p.title])], t.project_id || "")}</select></label>
+      <label>Group<select name="group">${groupOpts(t.project_id || "")}</select></label></div>
+    <div class="row2"><label>Estimate (min)<input class="field" name="minutes" type="number" min="5" max="480" step="5" value="${t.minutes || 25}"></label>
+      <label>Priority<select name="priority">${opts([["low", "Low"], ["normal", "Normal"], ["high", "High"]], t.priority || "normal")}</select></label></div>
+    <label>Due (leave empty for none)<input class="field" name="due" type="datetime-local" value="${esc((t.due || "").slice(0, 16))}"></label>
+    <label class="inline"><input type="checkbox" name="ontoday" ${t.off_today ? "" : "checked"}> Show on Today</label>`,
+    async back => {
+      const f = n => back.querySelector(`[name=${n}]`).value;
+      const st = await act({ type: "edit_task", id, title: f("title").trim(), project_id: f("project"), group_id: f("group"),
+                             minutes: +f("minutes") || 25, priority: f("priority"), due: f("due"),
+                             on_today: back.querySelector("[name=ontoday]").checked });
+      projKey = null; renderProjects();
+      return st ? undefined : false;
+    });
+  back.querySelector("[name=project]").onchange = e => { back.querySelector("[name=group]").innerHTML = groupOpts(e.target.value); };
+}
+
+// ---------------------------------------------------------------- colour theme (same as the desktop)
+let themeKey = null;
+function isDark() {
+  const a = S && S.theme && S.theme.appearance;
+  return a === "dark" || (a !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
+}
+function applyTheme(t) {
+  if (!t) return;
+  const k = JSON.stringify(t); if (k === themeKey) return; themeKey = k;
+  const decl = v => Object.entries(v || {}).map(([n, x]) => `${n}:${x};`).join("");
+  const fixed = t.appearance === "light" || t.appearance === "dark";
+  $("#themeVars").textContent = fixed
+    ? `:root{${decl(t[t.appearance])}color-scheme:${t.appearance};}`
+    : `:root{${decl(t.light)}color-scheme:light dark;}@media (prefers-color-scheme: dark){:root{${decl(t.dark)}}}`;
+  document.querySelector('meta[name="color-scheme"]').content = fixed ? t.appearance : "light dark";
+  const cur = (S.themes || []).find(x => x.key === t.theme);
+  $("#themeBtn").textContent = "Theme: " + (cur ? cur.label : "Classic") + (t.accent ? " + custom" : "");
+}
+$("#themeBtn").onclick = e => {
+  const t = S.theme, items = (S.themes || []).map(x =>
+    [(x.key === t.theme && !t.accent ? "✓ " : "   ") + x.label, () => act({ type: "set_theme", theme: x.key })]);
+  items.push(null, ["   Custom accent colour…", () => {
+    const inp = document.createElement("input"); inp.type = "color";
+    inp.value = t.accent || (S.themes.find(x => x.key === t.theme) || {}).accent || "#007AFF";
+    inp.onchange = () => act({ type: "set_theme", accent: inp.value });
+    inp.click();
+  }]);
+  if (t.accent) items.push(["   Remove custom accent", () => act({ type: "set_theme", accent: "" })]);
+  items.push(null);
+  for (const [m, l] of [["system", "Match system"], ["light", "Always light"], ["dark", "Always dark"]])
+    items.push([(t.appearance === m ? "✓ " : "   ") + l, () => act({ type: "set_theme", mode: m })]);
+  menu(e.currentTarget, items);
+  // colour dots in front of the theme names
+  const pop = $("#pop"); if (!pop) return;
+  [...pop.querySelectorAll("button")].slice(0, (S.themes || []).length).forEach((b, i) => {
+    const x = S.themes[i], dot = document.createElement("span"); dot.className = "sw";
+    dot.style.background = isDark() ? x.accent_dark : x.accent; b.prepend(dot);
+  });
+  const r = e.currentTarget.getBoundingClientRect();  // open upwards from the bottom of the sidebar
+  pop.style.top = Math.max(8, r.top - pop.offsetHeight - 4) + "px";
+};
+
+// ---------------------------------------------------------------- ramble -> project
+let rambleEl = null, rambleMode = null, rambleRev = -1, rambleSent = null, ramblePlanKey = null, rambleTimer = 0;
+let rec = null;  // { mr, stream, chunks, started, ctx, an, raf, tick }
+$("#rambleBtn").onclick = () => rambleOpen();
+function rambleOpen() {
+  if (rambleEl) return;
+  rambleEl = document.createElement("div"); rambleEl.className = "modal-back";
+  rambleEl.innerHTML = `<div class="modal ramble" role="dialog" aria-label="Ramble to project"></div>`;
+  rambleEl.addEventListener("click", e => { if (e.target === rambleEl) rambleClose(); });
+  rambleEl.addEventListener("keydown", e => { if (e.key === "Escape") rambleClose(); });
+  document.body.appendChild(rambleEl);
+  rambleMode = null; rambleRev = -1; ramblePlanKey = null;
+  rambleRender();
+  const ta = rambleEl.querySelector("textarea"); if (ta) ta.focus();
+}
+function rambleClose() {
+  if (rec) recStop(false);
+  rambleFlush();
+  if (rambleEl) rambleEl.remove();
+  rambleEl = null;
+}
+function rambleFlush() {
+  if (!rambleTimer || !rambleEl) return;
+  clearTimeout(rambleTimer); rambleTimer = 0;
+  const ta = rambleEl.querySelector("textarea"), sel = rambleEl.querySelector("[name=target]");
+  if (ta) { rambleSent = ta.value; act({ type: "ramble_text", text: ta.value, project_id: sel ? sel.value : "" }); }
+}
+function rambleRender() {
+  if (!rambleEl || !S) return;
+  const R = S.ramble_state || {}, box = rambleEl.querySelector(".modal");
+  const mode = R.plan && ["ready", "updating"].includes(R.status) ? "preview" : "text";
+  if (mode !== rambleMode) {
+    rambleMode = mode;
+    box.innerHTML = mode === "text" ? rambleTextHtml(R) : "";
+    if (mode === "text") { rambleWireText(); rambleRev = -1; rambleSent = null; ramblePlanKey = null; }  // a new, empty box: fill it
+  }
+  if (mode === "text") {
+    const ta = box.querySelector("textarea"), sel = box.querySelector("[name=target]");
+    if (R.rev !== rambleRev) {  // changed by a transcription, the desktop or Create
+      rambleRev = R.rev;
+      if (R.transcript !== rambleSent && R.transcript !== ta.value) ta.value = R.transcript || "";
+      if (document.activeElement !== sel) sel.value = findProject(R.project_id) ? R.project_id : "";
+    }
+    const busy = R.status === "transcribing" || R.status === "thinking";
+    box.querySelector("[data-rb=make]").disabled = busy || !!rec;
+    const mic = box.querySelector("[data-rb=rec]"); if (mic) mic.disabled = busy && !rec;
+    box.querySelector(".busy").innerHTML = busy
+      ? `<span class="spin"></span>${esc(R.status === "thinking" ? "Hermes is turning it into a plan…" : (R.note || "Transcribing…"))}` : "";
+    box.querySelector(".err").textContent = R.status === "failed" && R.error ? "Problem: " + R.error + " — your text is saved; try again." : "";
+  } else {
+    const key = JSON.stringify([R.plan, R.rows, R.project_id, R.status, R.change_summary, R.update_error, R.versions]);
+    if (key !== ramblePlanKey) {
+      // keep anything typed but not yet saved when the preview is redrawn for the same questions
+      const typed = box.querySelector("[data-ramble-update]") ? rambleTyped(box) : null;
+      const sameQs = typed && JSON.stringify(typed.questions) === JSON.stringify((R.plan.questions || []));
+      ramblePlanKey = key; box.innerHTML = ramblePreviewHtml(R); rambleWirePreview();
+      if (sameQs && R.status === "ready") {
+        box.querySelectorAll("[data-ramble-answer]").forEach(el => { if (!el.value && typed.answers[el.dataset.q]) el.value = typed.answers[el.dataset.q]; });
+        const n = box.querySelector('[name="ramble-edits"]'); if (n && !n.value && typed.note) n.value = typed.note;
+        rambleControls(box);
+      }
+    }
+  }
+}
+function rambleTextHtml(R) {
+  const voice = R.voice && window.MediaRecorder && navigator.mediaDevices && window.isSecureContext;
+  const projs = (S.projects || []).map(p => `<option value="${esc(p.id)}">${esc(p.title)}</option>`).join("");
+  return `<h3>Talk about the project</h3>
+    <div class="cap" style="font-size:13px">Ramble about what you want to do: the goal, what's done, what's left. Hermes turns it into
+      groups and tasks you can check before anything is saved.</div>
+    <label>Add to<select name="target"><option value="">New project</option>${projs}</select></label>
+    <textarea class="field" placeholder="Type here${voice ? ", or press Record and talk" : ""}…"></textarea>
+    <div class="recrow">${voice ? `<button type="button" class="btn rec" data-rb="rec">🎙 Record</button><div class="meter"><b></b></div><span class="cap" data-rb="time"></span>`
+      : `<span class="cap">${esc(!R.voice ? R.voice_hint + " on the PC (typing works without it)." : "Voice needs the https link (or this PC) and a browser with a microphone.")}</span>`}</div>
+    <div class="err"></div>
+    <div class="btns" style="justify-content:space-between;align-items:center"><div class="busy"></div>
+      <div style="display:flex;gap:8px"><button type="button" class="btn" data-rb="close">Close</button>
+      <button type="button" class="btn primary" data-rb="make">Make it a project</button></div></div>`;
+}
+function rambleWireText() {
+  const box = rambleEl.querySelector(".modal"), ta = box.querySelector("textarea"), sel = box.querySelector("[name=target]");
+  const later = () => { clearTimeout(rambleTimer); rambleTimer = setTimeout(rambleFlush, 700); };
+  ta.addEventListener("input", later); sel.addEventListener("change", later);
+  box.querySelector("[data-rb=close]").onclick = rambleClose;
+  box.querySelector("[data-rb=make]").onclick = async () => {
+    const text = ta.value.trim(); if (!text) { toast("Say or type something about the project first"); return; }
+    clearTimeout(rambleTimer); rambleTimer = 0; rambleSent = ta.value;
+    await act({ type: "ramble_plan", text, project_id: sel.value });
+  };
+  const mic = box.querySelector("[data-rb=rec]"); if (mic) mic.onclick = () => rec ? recStop(true) : recStart();
+}
+async function recStart() {
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+  catch (e) { toast("Microphone not available: " + e.message); return; }
+  const type = ["audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus", "audio/mp4"].find(t => MediaRecorder.isTypeSupported(t)) || "";
+  const mr = new MediaRecorder(stream, type ? { mimeType: type } : {});
+  rec = { mr, stream, chunks: [], started: Date.now(), send: true };
+  mr.ondataavailable = e => { if (e.data && e.data.size) rec && rec.chunks.push(e.data); };
+  mr.onstop = () => recUpload();
+  mr.start(1000);
+  try {  // level meter
+    const ctx = new AudioContext(), an = ctx.createAnalyser(); an.fftSize = 512;
+    ctx.createMediaStreamSource(stream).connect(an); rec.ctx = ctx;
+    const buf = new Uint8Array(an.fftSize);
+    const loop = () => {
+      if (!rec) return;
+      an.getByteTimeDomainData(buf); let s = 0; for (const v of buf) s += ((v - 128) / 128) ** 2;
+      const bar = rambleEl && rambleEl.querySelector(".meter b"); if (bar) bar.style.width = Math.min(100, Math.sqrt(s / buf.length) * 600) + "%";
+      rec.raf = requestAnimationFrame(loop);
+    };
+    loop();
+  } catch (e) { /* no meter */ }
+  rec.tick = setInterval(() => {
+    const s = Math.floor((Date.now() - rec.started) / 1000), el = rambleEl && rambleEl.querySelector("[data-rb=time]");
+    if (el) el.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+    if (s >= 600) recStop(true);  // the server's limit is ~10 minutes
+  }, 250);
+  const mic = rambleEl.querySelector("[data-rb=rec]"); mic.textContent = "■ Stop"; mic.classList.add("on");
+  rambleEl.querySelector("[data-rb=make]").disabled = true;
+}
+function recStop(send) {
+  if (!rec) return;
+  rec.send = send;
+  clearInterval(rec.tick); cancelAnimationFrame(rec.raf);
+  if (rec.ctx) rec.ctx.close();
+  rec.stream.getTracks().forEach(t => t.stop());
+  if (rec.mr.state !== "inactive") rec.mr.stop(); else recUpload();
+  if (rambleEl) {
+    const mic = rambleEl.querySelector("[data-rb=rec]"); if (mic) { mic.textContent = "🎙 Record"; mic.classList.remove("on"); }
+    const bar = rambleEl.querySelector(".meter b"); if (bar) bar.style.width = "0";
+  }
+}
+async function recUpload() {
+  const r = rec; rec = null;
+  if (!r || !r.send || !r.chunks.length) { rambleRender(); return; }
+  rambleFlush();  // typed text first, so the transcription is appended after it
+  const blob = new Blob(r.chunks, { type: r.mr.mimeType || "audio/webm" });
+  rambleRender();
+  try {
+    const st = await req("/api/ramble/audio", { method: "POST", headers: { "Content-Type": blob.type, "X-Hermes": "1" }, body: blob });
+    apply(st);
+    if (!st.heard) toast("Didn't catch any words that time");
+  } catch (e) { if (e.message !== "signin") toast("Couldn't transcribe: " + e.message); poll(); }
+}
+function ramblePreviewHtml(R) {
+  const p = R.plan, target = findProject(R.project_id), busy = R.status === "updating";
+  const pr = cur => ["high", "normal", "low"].map(v => `<option ${v === cur ? "selected" : ""}>${v}</option>`).join("");
+  const rows = (R.rows && R.rows.length) ? R.rows : p.groups.flatMap((g, gi) => g.tasks.map((t, ti) =>
+    ({ group: g.title, title: t.title, minutes: t.minutes, priority: t.priority, ticked: true, src: [gi, ti], mark: "" })));
+  const groups = [];
+  rows.forEach((r, i) => { let g = groups.find(x => x.title === r.group); if (!g) groups.push(g = { title: r.group, rows: [] }); g.rows.push([r, i]); });
+  const badge = r => r.mark === "added" ? `<span class="rmark add">new</span>`
+    : r.mark === "changed" ? `<span class="rmark chg">changed${(r.fields || []).length ? ": " + esc(r.fields.join(", ")) : ""}</span>`
+    : r.mark === "removed" ? `<span class="rmark del">removed — tick to keep</span>` : "";
+  const answers = R.answers || {};
+  return `<h3>${target ? "Add to " + esc(target.title) : "Check the new project"}</h3>
+    ${target ? "" : `<label>Project<input class="field" name="ptitle" maxlength="100" value="${esc(p.title || "New project")}"></label>`}
+    ${p.description ? `<div class="cap" style="font-size:13px">${esc(p.description)}</div>` : ""}
+    ${R.change_summary && !busy ? `<div class="rsummary" data-ramble-summary>${esc(R.change_summary)}</div>` : ""}
+    ${groups.map((g, gi) => `<div class="pg" data-g="${gi}"><label><input type="checkbox" data-gall ${g.rows.some(([r]) => r.ticked) ? "checked" : ""}>${esc(g.title)}</label>
+      ${g.rows.map(([r, i]) => `<div class="pt${r.mark === "removed" ? " removed" : ""}" data-t="${i}" data-group="${esc(r.group)}" data-src="${r.src ? r.src.join(",") : ""}" data-mark="${esc(r.mark || "")}">
+        <input type="checkbox" ${r.ticked ? "checked" : ""} aria-label="Keep this task">
+        <input type="text" class="field" value="${esc(r.title)}" maxlength="120" aria-label="Task">
+        <input type="number" class="field" min="15" max="60" step="5" value="${r.minutes}" aria-label="Minutes">
+        <select aria-label="Priority">${pr(r.priority)}</select>${badge(r)}</div>`).join("")}</div>`).join("")}
+    <div class="qs"><b>Hermes's questions</b>
+      ${(p.questions || []).length ? `<div class="cap">Answer any you can; leave the rest blank to skip.</div><ol>${p.questions.map(q => `<li><div>${esc(q)}</div><input class="field" data-ramble-answer data-q="${esc(q)}" value="${esc(answers[q] || "")}" maxlength="1000" placeholder="Your answer (blank = skip)" ${busy ? "readonly" : ""}></li>`).join("")}</ol>` : `<div class="cap">No open questions. You can still add a note below.</div>`}
+      <label>Anything else Hermes should know? (optional)<input class="field" name="ramble-edits" maxlength="2000" value="${esc(R.refine_note || "")}" placeholder="e.g. the deadline is Friday; merge the two plotting tasks" ${busy ? "readonly" : ""}></label>
+      <div class="btns"><button type="button" class="btn" data-ramble-update>Update tasks</button><button type="button" class="btn" data-ramble-undo>Undo update</button></div>
+      <div class="cap" data-ramble-preview-status>${busy ? `<span class="spin"></span>Hermes is updating the tasks…` : ""}</div>
+      <div class="err">${esc(R.update_error ? "Update failed — this version and your answers are kept. " + R.update_error : "")}</div></div>
+    <div class="btns" style="justify-content:space-between;align-items:center"><span class="cap" data-rb="count"></span>
+      <div style="display:flex;gap:8px"><button type="button" class="btn" data-rb="back">Back</button>
+      <button type="button" class="btn primary" data-rb="create">Create</button></div></div>`;
+}
+function rambleRowsFromPreview(box) {
+  return [...box.querySelectorAll(".pt[data-t]")].map(row => ({
+    group: row.dataset.group, title: row.querySelector("input[type=text]").value.trim(),
+    minutes: Number(row.querySelector("input[type=number]").value) || 25, priority: row.querySelector("select").value,
+    ticked: row.querySelector("input[type=checkbox]").checked,
+    src: row.dataset.src ? row.dataset.src.split(",").map(Number) : null, mark: row.dataset.mark || "" }));
+}
+function rambleTyped(box) {
+  const answers = {}, questions = [];
+  box.querySelectorAll("[data-ramble-answer]").forEach(el => { questions.push(el.dataset.q); if (el.value.trim()) answers[el.dataset.q] = el.value.trim(); });
+  const n = box.querySelector('[name="ramble-edits"]');
+  return { answers, questions, note: n ? n.value.trim() : "" };
+}
+function ramblePlanFromPreview(box) {  // the ticked tasks, grouped, for Create
+  const R = S.ramble_state || {}; if (!R.plan) return null;
+  const plan = { ...JSON.parse(JSON.stringify(R.plan)), groups: [] };
+  const pt = box.querySelector("[name=ptitle]"); if (pt && pt.value.trim()) plan.title = pt.value.trim();
+  for (const r of rambleRowsFromPreview(box)) {
+    if (!r.ticked || !r.title) continue;
+    let g = plan.groups.find(x => x.title === r.group); if (!g) plan.groups.push(g = { title: r.group, tasks: [] });
+    g.tasks.push({ title: r.title, minutes: r.minutes, priority: r.priority });
+  }
+  return plan;
+}
+function rambleControls(box) {
+  const R = S.ramble_state || {}, busy = R.status === "updating", typed = rambleTyped(box);
+  const n = box.querySelectorAll(".pt > input[type=checkbox]:checked").length;
+  box.querySelector("[data-rb=count]").textContent = `${n} task${n === 1 ? "" : "s"} ticked`;
+  box.querySelector("[data-rb=create]").disabled = busy || !n;
+  box.querySelector("[data-ramble-update]").disabled = busy || !(Object.keys(typed.answers).length || typed.note);
+  box.querySelector("[data-ramble-undo]").disabled = busy || !R.versions;
+}
+function rambleWirePreview() {
+  const box = rambleEl.querySelector(".modal");
+  let saveT = 0;
+  const saveTyped = () => { clearTimeout(saveT); saveT = setTimeout(() => {
+    if ((S.ramble_state || {}).status !== "ready" || !rambleEl) return;
+    const t = rambleTyped(box); act({ type: "ramble_answers", answers: t.answers, note: t.note });
+  }, 700); };
+  box.addEventListener("change", e => {
+    if (e.target.matches("[data-gall]")) e.target.closest(".pg").querySelectorAll(".pt > input[type=checkbox]").forEach(c => c.checked = e.target.checked);
+    rambleControls(box);
+  });
+  box.addEventListener("input", e => {
+    if (e.target.matches('[data-ramble-answer], [name="ramble-edits"]')) { rambleControls(box); saveTyped(); }
+  });
+  rambleControls(box);
+  const update = box.querySelector("[data-ramble-update]"), undo = box.querySelector("[data-ramble-undo]");
+  update.onclick = async () => {
+    const edits = rambleRowsFromPreview(box);
+    if (!edits.some(r => r.ticked && r.title)) return toast("Keep at least one ticked task");
+    const t = rambleTyped(box), pt = box.querySelector("[name=ptitle]");
+    clearTimeout(saveT); update.disabled = true;
+    const st = await act({ type: "ramble_update", answers: t.answers, note: t.note, edits, title: pt ? pt.value : null });
+    if (!st) rambleControls(box);
+  };
+  undo.onclick = () => act({ type: "ramble_undo_update" });
+  box.querySelector('[data-rb="back"]').onclick = () => act({ type: "ramble_back" });
+  box.querySelector("[data-rb=create]").onclick = async () => {
+    const R = S.ramble_state, plan = ramblePlanFromPreview(box);
+    if (!plan.groups.length) return toast("Tick at least one task");
+    const st = await act({ type: "ramble_create", plan, project_id: R.project_id || "", answers: rambleTyped(box).answers });
+    if (st) { rambleClose(); projectId = st.selected_project_id; show("projects"); toast("Project saved"); }
+  };
+}
+
+// ---------------------------------------------------------------- navigation
+function show(p) {
+  page = p; closeMenu();
+  document.querySelectorAll("#nav button").forEach(b => b.classList.toggle("on", b.dataset.page === p));
+  document.querySelectorAll(".page").forEach(s => s.classList.toggle("hidden", s.id !== "page-" + p));
+  if (p === "calendar") loadCalendar();
+  if (p === "projects") { projKey = null; renderProjects(); }
+  if (p === "chat") { loadChat(); setTimeout(() => $("#chatInput").focus(), 50); }
+  if (p === "review") { reviewDay = null; loadReview(); }
+  history.replaceState(null, "", p === "today" ? "/" : "/#" + p);
+}
+document.querySelectorAll("#nav button").forEach(b => b.onclick = () => show(b.dataset.page));
+addEventListener("keydown", e => {
+  if (!(e.metaKey || e.ctrlKey)) return;
+  const k = { "1": "today", "2": "projects", "3": "calendar", "4": "chat", "5": "review" }[e.key];
+  if (k) { e.preventDefault(); show(k); }
+  if (e.key === "Enter" && S) { e.preventDefault(); $("#startBtn").click(); }
+});
+addEventListener("resize", () => { if (page === "review" && R) renderChart(R); });
+
+// ---------------------------------------------------------------- notifications (Web Push)
+const canPush = () => window.isSecureContext && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const deviceName = () => {
+  const ua = navigator.userAgent;
+  const dev = /iPhone/.test(ua) ? "iPhone" : /iPad/.test(ua) || isIOS ? "iPad" : /Android/.test(ua) ? "Android" : /Mac/.test(ua) ? "Mac" : /Windows/.test(ua) ? "Windows PC" : "Browser";
+  const br = /Edg\//.test(ua) ? "Edge" : /Chrome\//.test(ua) ? "Chrome" : /Firefox\//.test(ua) ? "Firefox" : "Safari";
+  return `${dev} · ${br}`;
+};
+function b64ToBytes(s) {
+  const b = atob((s + "=".repeat((4 - s.length % 4) % 4)).replace(/-/g, "+").replace(/_/g, "/"));
+  return Uint8Array.from(b, c => c.charCodeAt(0));
+}
+async function post(path, body) {
+  return req(path, { method: "POST", headers: { "Content-Type": "application/json", "X-Hermes": "1" }, body: JSON.stringify(body) });
+}
+let swReg = null, pushInfo = null;
+async function currentSub() { return swReg ? swReg.pushManager.getSubscription() : null; }
+function setBell(text, cls, onclick) {
+  const b = $("#bell"); b.textContent = text; b.className = "bell " + (cls || ""); b.onclick = onclick;
+}
+async function refreshBell() {
+  try {
+    const sub = await currentSub();
+    pushInfo = await req("/api/push?endpoint=" + encodeURIComponent(sub ? sub.endpoint : ""));
+  } catch (e) { return; }
+  if (!pushInfo.available) return setBell("", "hidden");
+  if (!window.isSecureContext) {
+    if (!pushInfo.https_url) return setBell("", "hidden");
+    return setBell("🔔 Use the secure link for notifications", "warn", () => { location.href = pushInfo.https_url; });
+  }
+  if (!canPush()) {
+    if (isIOS && !navigator.standalone)
+      return setBell("🔔 Add to Home Screen for notifications", "warn",
+        () => toast("Tap Share, then “Add to Home Screen”. Open Hermes from the new icon and turn notifications on there."));
+    return setBell("", "hidden");
+  }
+  if (Notification.permission === "denied")
+    return setBell("🔕 Notifications blocked", "warn",
+      () => toast(isIOS ? "Turn them on in Settings → Notifications → Hermes." : "Allow notifications for this site in your browser settings."));
+  const sub = await currentSub();
+  if (sub && pushInfo.subscribed)
+    return setBell("🔔 Notifications on", "on", e => menu(e.currentTarget, [
+      ["Send a test notification", () => post("/api/push/test", { endpoint: sub.endpoint }).then(() => toast("Sent. It should arrive in a few seconds."))],
+      null,
+      ["Turn off on this device", turnOffPush, true]]));
+  setBell("🔔 Turn on notifications", "", turnOnPush);
+}
+async function turnOnPush() {
+  try {
+    // Ask first, straight from the tap: Safari only allows the prompt inside a user gesture.
+    const perm = await Notification.requestPermission();
+    if (perm !== "granted") { toast("Notifications weren't allowed."); return refreshBell(); }
+    let sub = await currentSub();
+    if (!sub) sub = await swReg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(pushInfo.key) });
+    await post("/api/push/subscribe", { subscription: sub.toJSON(), device: deviceName() });
+    toast("Notifications are on. A welcome one is on its way.");
+  } catch (e) { if (e.message !== "signin") toast("Couldn't turn on notifications: " + e.message); }
+  refreshBell();
+}
+async function turnOffPush() {
+  try {
+    const sub = await currentSub();
+    if (sub) { await post("/api/push/unsubscribe", { endpoint: sub.endpoint }); await sub.unsubscribe(); }
+    toast("Notifications are off on this device.");
+  } catch (e) { if (e.message !== "signin") toast("Couldn't turn them off: " + e.message); }
+  refreshBell();
+}
+async function setupPush() {
+  if (canPush()) {
+    try {
+      swReg = await navigator.serviceWorker.register("/sw.js", { scope: "/" });
+      await navigator.serviceWorker.ready;
+      navigator.serviceWorker.addEventListener("message", e => {
+        const u = e.data && e.data.url ? new URL(e.data.url, location.origin) : null;
+        if (u) show((u.hash || "#today").slice(1).replace(/[^a-z]/g, "") || "today");
+      });
+    } catch (e) { swReg = null; }
+  }
+  refreshBell();
+}
+
+show((location.hash || "#today").slice(1).replace(/[^a-z]/g, "") || "today");
+setupPush();
+poll();
+setInterval(poll, 2000);
+setInterval(tickTimer, 250);
+setInterval(() => { if (page === "review" && R && R.busy) loadReview(); }, 4000);
+</script>
+</body>
+</html>

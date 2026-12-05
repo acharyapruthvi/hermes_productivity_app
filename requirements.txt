@@ -1,0 +1,6 @@
+PyQt6>=6.5.0
+google-api-python-client>=2.84.0
+google-auth>=2.15.0
+requests>=2.31.0
+pywebpush>=2.0  # optional: phone/Mac notifications from the web app
+faster-whisper>=1.0  # optional: voice input for Ramble -> project (typing works without it; model ~500 MB on first use)

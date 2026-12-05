@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Secrets / credentials
+web/access_key.txt
+.env
+.env.*
+*.pem
+*.key
+token.json
+credentials.json
+client_secret*.json
+
+# Local data / generated
+todos.json
+_live_desktop.png
+_backup_before_themes_ramble/
+
+# Windows junk
+nul
+notepad.exe
+Thumbs.db
+desktop.ini

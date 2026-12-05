@@ -1,0 +1,32 @@
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>Hermes Browser</title></head>
+<body style="font-family:sans-serif;margin:0;padding:16px">
+<h2>Hermes Chat (Browser)</h2>
+<div id="status" style="color:green"></div>
+
+<div>Model: <select id="model_box" style="width:300px"><option value="">Pick a model</option></select></div>
+<div><input id="prompt" style="width:500px" placeholder="Your message..."><button id="send">Send</button></div>
+
+<div id="chat"><pre></pre></div>
+
+<script>
+const KEY_FILE = new URL('./.env', window.location).pathname.split('#')[0];
+const DATA_FILE = '/home/DaVinci/.hermes_productivity_hub/app_data.json';
+const API_BASE = location.origin;
+
+async function loadEnv() {
+  const t = await fetch(API_BASE + '/.env?key='+KEY, {credentials:'include'});
+  return t.text();
+}
+
+function api(req) { return JSON.parse(fetch(API_BASE+'/api/'+req.path+'?k='+KEY, req).json()); }
+
+async function models() { const m=await api('models'); m.models.forEach(n=>{sel=document.getElementById('model_box'); sel.add(n,'n',true); }); }
+async function sendPrompt(text, model) { await post('/send', {'text':text,'model':model}); }
+
+window.addEventListener('load', async ()=>{await loadEnv(); models();});
+document.getElementById('send').onclick=e=>{const p=document.getElementById('prompt'); if(!p.value.trim())return; e.preventDefault(); sendPrompt(p.value, document.getElementById('model_box').value);}
+</script>
+</body>
+</html>

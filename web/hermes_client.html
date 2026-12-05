@@ -1,0 +1,531 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Hermes Productivity Hub</title>
+  <style>
+    :root {
+      --bg: #0d0f1e;
+      --card: #15192e;
+      --border: #2c3754;
+      --text: #eef1f8;
+      --muted: #9aaabf;
+      --accent: #4f6ef7;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      margin: 0;
+      padding: 20px;
+      background: var(--bg);
+      color: var(--text);
+    }
+    .wrap {
+      max-width: 960px;
+      margin: 0 auto;
+      display: grid;
+      gap: 14px;
+    }
+    .top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 600;
+    }
+    .muted {
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 14px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .card-title {
+      font-size: 12px;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .card-header .card-title {
+      margin-bottom: 0;
+    }
+    .timer-num {
+      font-size: 40px;
+      font-weight: 700;
+      color: #ff6b6b;
+      margin: 4px 0 10px;
+    }
+    .row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    input, select, button {
+      font: inherit;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      padding: 7px 10px;
+      background: #0d0f1e;
+      color: var(--text);
+    }
+    input {
+      flex: 1;
+      min-width: 140px;
+    }
+    button {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      cursor: pointer;
+    }
+    button.secondary {
+      background: transparent;
+      border-color: var(--border);
+      color: var(--text);
+    }
+    ul {
+      list-style: none;
+      padding: 0;
+      margin: 10px 0 0;
+      display: grid;
+      gap: 6px;
+    }
+    li {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 6px;
+      background: #0d0f1e;
+      border: 1px solid #222b44;
+    }
+    li.done span {
+      text-decoration: line-through;
+      color: var(--muted);
+    }
+    .chat-box {
+      max-height: 260px;
+      overflow-y: auto;
+      background: #0d0f1e;
+      border: 1px solid #222b44;
+      border-radius: 8px;
+      padding: 10px;
+      margin: 10px 0;
+      display: grid;
+      gap: 8px;
+      font-size: 13px;
+    }
+    .msg-user {
+      color: #9ec5ff;
+      white-space: pre-wrap;
+    }
+    .msg-assistant {
+      color: #e6edf3;
+      white-space: pre-wrap;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <h1 id="heading">Today's Plan</h1>
+      <div id="status" class="muted">Connecting…</div>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <div class="card-title">FOCUS TIMER</div>
+        <div id="timer_display" class="timer-num">25:00</div>
+        <div class="row">
+          <button id="timer_toggle" type="button">Start</button>
+          <button id="timer_reset" class="secondary" type="button">Reset</button>
+          <input id="timer_mins" type="number" min="1" max="180" value="25" style="width:72px;flex:none" />
+          <span class="muted">min</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">WEATHER</div>
+        <div id="w_main" style="font-size:22px;font-weight:600">Loading…</div>
+        <div id="w_place" class="muted" style="margin-top:4px"></div>
+        <div id="w_extra" class="muted" style="margin-top:4px"></div>
+        <div class="row" style="margin-top:10px">
+          <input id="w_city" placeholder="City (e.g. New York)" />
+          <button id="w_refresh" class="secondary" type="button">Update</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">CALENDAR</div>
+        <button id="cal_refresh" class="secondary" type="button">Refresh</button>
+      </div>
+      <ul id="calendar_list"></ul>
+    </div>
+
+    <div class="card">
+      <div class="card-title">TASKS</div>
+      <div class="row">
+        <input id="new_task" placeholder="Add a task and press Enter or Add…" />
+        <button id="add_task" type="button">Add</button>
+      </div>
+      <ul id="task_list"></ul>
+    </div>
+
+    <div class="card">
+      <div class="card-title">CHAT WITH HERMES</div>
+      <select id="model_box" style="width:100%">
+        <option value="">Default model</option>
+      </select>
+      <div id="chat_box" class="chat-box"></div>
+      <div class="row">
+        <input id="prompt" placeholder="Type a message and press Enter…" />
+        <button id="send" type="button">Send</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const params = new URLSearchParams(location.search);
+    const KEY = params.get("key") || "";
+
+    let state = {
+      city: "New York",
+      timer_minutes: 25,
+      tasks: [],
+      events: [],
+      chat: []
+    };
+    let remainingSec = 25 * 60;
+    let timerId = null;
+
+    const WMO = {
+      0: "☀️ Clear sky",
+      1: "🌤️ Mostly clear",
+      2: "⛅ Partly cloudy",
+      3: "☁️ Overcast",
+      45: "🌫️ Fog",
+      48: "🌫️ Rime fog",
+      51: "🌦️ Light drizzle",
+      53: "🌦️ Drizzle",
+      55: "🌧️ Heavy drizzle",
+      61: "🌧️ Light rain",
+      63: "🌧️ Rain",
+      65: "🌧️ Heavy rain",
+      71: "🌨️ Light snow",
+      73: "🌨️ Snow",
+      75: "❄️ Heavy snow",
+      80: "🌦️ Rain showers",
+      81: "🌧️ Rain showers",
+      82: "⛈️ Violent showers",
+      95: "⛈️ Thunderstorm",
+      96: "⛈️ Thunderstorm, hail",
+      99: "⛈️ Thunderstorm, hail"
+    };
+
+    function withKey(path) {
+      if (!KEY) return path;
+      const sep = path.includes("?") ? "&" : "?";
+      return `${path}${sep}key=${encodeURIComponent(KEY)}`;
+    }
+
+    function setStatus(msg, ok = true) {
+      const el = document.getElementById("status");
+      el.textContent = msg;
+      el.style.color = ok ? "#6ee7b7" : "#fca5a5";
+    }
+
+    async function apiGet(path) {
+      const res = await fetch(withKey(path));
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return res.json();
+    }
+
+    async function apiPost(path, body) {
+      const res = await fetch(withKey(path), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body)
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return res.json();
+    }
+
+    function formatTimer(sec) {
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    }
+
+    function renderTimer() {
+      document.getElementById("timer_display").textContent = formatTimer(remainingSec);
+    }
+
+    function renderCalendar() {
+      const ul = document.getElementById("calendar_list");
+      ul.innerHTML = "";
+      const events = state.events || [];
+      if (!events.length) {
+        const li = document.createElement("li");
+        const span = document.createElement("span");
+        span.className = "muted";
+        span.textContent = "No calendar events found in local cache.";
+        li.appendChild(span);
+        ul.appendChild(li);
+        return;
+      }
+
+      for (const ev of events) {
+        const li = document.createElement("li");
+        const info = document.createElement("div");
+
+        const title = document.createElement("div");
+        title.textContent = ev.title || "Event";
+        info.appendChild(title);
+
+        const metaParts = [];
+        if (ev.start) {
+          metaParts.push(ev.end ? `${ev.start} → ${ev.end}` : ev.start);
+        }
+        if (ev.location) {
+          metaParts.push(`📍 ${ev.location}`);
+        }
+        if (metaParts.length) {
+          const meta = document.createElement("div");
+          meta.className = "muted";
+          meta.textContent = metaParts.join(" · ");
+          info.appendChild(meta);
+        }
+
+        li.appendChild(info);
+        ul.appendChild(li);
+      }
+    }
+
+    function renderTasks() {
+      const ul = document.getElementById("task_list");
+      ul.innerHTML = "";
+      for (const t of state.tasks || []) {
+        const li = document.createElement("li");
+        if (t.done) li.classList.add("done");
+
+        const span = document.createElement("span");
+        span.textContent = t.title;
+
+        const btns = document.createElement("div");
+        btns.className = "row";
+
+        const toggle = document.createElement("button");
+        toggle.type = "button";
+        toggle.className = "secondary";
+        toggle.textContent = t.done ? "Undo" : "Done";
+        toggle.onclick = async () => {
+          t.done = !t.done;
+          renderTasks();
+          await apiPost("/api/app_data", { tasks: state.tasks });
+        };
+
+        const del = document.createElement("button");
+        del.type = "button";
+        del.className = "secondary";
+        del.textContent = "×";
+        del.onclick = async () => {
+          state.tasks = state.tasks.filter(x => x.id !== t.id);
+          renderTasks();
+          await apiPost("/api/app_data", { tasks: state.tasks });
+        };
+
+        btns.append(toggle, del);
+        li.append(span, btns);
+        ul.appendChild(li);
+      }
+    }
+
+    function renderChat() {
+      const box = document.getElementById("chat_box");
+      box.innerHTML = "";
+      for (const m of state.chat || []) {
+        const div = document.createElement("div");
+        div.className = m.role === "user" ? "msg-user" : "msg-assistant";
+        div.textContent = `${m.role === "user" ? "You" : "Hermes"}: ${m.text}`;
+        box.appendChild(div);
+      }
+      box.scrollTop = box.scrollHeight;
+    }
+
+    async function loadWeather(city) {
+      const name = (city || state.city || "New York").trim();
+      document.getElementById("w_city").value = name;
+      document.getElementById("w_main").textContent = "Loading…";
+      try {
+        const geoRes = await fetch(
+          `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(name)}&count=1`
+        );
+        const geo = await geoRes.json();
+        if (!geo.results || !geo.results.length) {
+          document.getElementById("w_main").textContent = "City not found";
+          return;
+        }
+        const place = geo.results[0];
+        const wRes = await fetch(
+          `https://api.open-meteo.com/v1/forecast?latitude=${place.latitude}&longitude=${place.longitude}&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code`
+        );
+        const w = await wRes.json();
+        const cur = w.current;
+        document.getElementById("w_main").textContent =
+          `${Math.round(cur.temperature_2m)}°C · ${WMO[cur.weather_code] || "Weather"}`;
+        document.getElementById("w_place").textContent =
+          `📍 ${place.name}${place.country ? `, ${place.country}` : ""}`;
+        document.getElementById("w_extra").textContent =
+          `Humidity ${cur.relative_humidity_2m}% · Wind ${Math.round(cur.wind_speed_10m)} km/h`;
+        if (name !== state.city) {
+          state.city = place.name;
+          await apiPost("/api/app_data", { city: state.city });
+        }
+      } catch {
+        document.getElementById("w_main").textContent = "Weather unavailable";
+      }
+    }
+
+    async function refreshCalendar() {
+      try {
+        const res = await apiGet("/api/calendar");
+        state.events = res.events || [];
+        renderCalendar();
+      } catch (err) {
+        setStatus(`Calendar refresh failed (${err.message})`, false);
+      }
+    }
+
+    async function init() {
+      try {
+        state = await apiGet("/api/app_data");
+        if (state.day) {
+          document.getElementById("heading").textContent = `${state.day}'s Plan`;
+        }
+        const mins = Number(state.timer_minutes) || 25;
+        document.getElementById("timer_mins").value = mins;
+        remainingSec = mins * 60;
+        renderTimer();
+        renderCalendar();
+        renderTasks();
+        renderChat();
+        setStatus("Connected");
+
+        const mData = await apiGet("/api/models");
+        const sel = document.getElementById("model_box");
+        for (const m of mData.models || []) {
+          const opt = document.createElement("option");
+          opt.value = m;
+          opt.textContent = m;
+          sel.appendChild(opt);
+        }
+
+        await loadWeather(state.city);
+      } catch (err) {
+        setStatus(`Disconnected (${err.message})`, false);
+      }
+    }
+
+    document.getElementById("timer_toggle").onclick = () => {
+      const btn = document.getElementById("timer_toggle");
+      if (timerId) {
+        clearInterval(timerId);
+        timerId = null;
+        btn.textContent = "Start";
+      } else {
+        btn.textContent = "Pause";
+        timerId = setInterval(() => {
+          if (remainingSec > 0) {
+            remainingSec -= 1;
+            renderTimer();
+          } else {
+            clearInterval(timerId);
+            timerId = null;
+            btn.textContent = "Start";
+          }
+        }, 1000);
+      }
+    };
+
+    document.getElementById("timer_reset").onclick = async () => {
+      clearInterval(timerId);
+      timerId = null;
+      document.getElementById("timer_toggle").textContent = "Start";
+      const mins = Math.max(1, Number(document.getElementById("timer_mins").value) || 25);
+      remainingSec = mins * 60;
+      renderTimer();
+      await apiPost("/api/app_data", { timer_minutes: mins });
+    };
+
+    async function addTask() {
+      const inp = document.getElementById("new_task");
+      const title = inp.value.trim();
+      if (!title) return;
+      inp.value = "";
+      state.tasks.push({ id: String(Date.now()), title, done: false });
+      renderTasks();
+      await apiPost("/api/app_data", { tasks: state.tasks });
+    }
+
+    document.getElementById("add_task").onclick = addTask;
+    document.getElementById("new_task").onkeydown = e => {
+      if (e.key === "Enter") addTask();
+    };
+
+    document.getElementById("w_refresh").onclick = () =>
+      loadWeather(document.getElementById("w_city").value);
+
+    document.getElementById("cal_refresh").onclick = refreshCalendar;
+
+    async function sendChat() {
+      const inp = document.getElementById("prompt");
+      const text = inp.value.trim();
+      if (!text) return;
+      inp.value = "";
+      const model = document.getElementById("model_box").value;
+      state.chat.push({ role: "user", text });
+      renderChat();
+      try {
+        const res = await apiPost("/api/chat", { text, model });
+        if (res.chat) state.chat = res.chat;
+        renderChat();
+      } catch (err) {
+        state.chat.push({ role: "assistant", text: `Error: ${err.message}` });
+        renderChat();
+      }
+    }
+
+    document.getElementById("send").onclick = sendChat;
+    document.getElementById("prompt").onkeydown = e => {
+      if (e.key === "Enter") sendChat();
+    };
+
+    window.addEventListener("load", init);
+  </script>
+</body>
+</html>
